@@ -1,0 +1,20 @@
+#!/bin/sh
+# initramfs of the naZelo Virtualization.framework guest: load the virtio and
+# ext4 drivers, mount the guest image read-only and hand over to its init.
+export PATH=/bin:/sbin
+mount -t proc proc /proc
+mount -t sysfs sysfs /sys
+mount -t devtmpfs devtmpfs /dev
+for module in virtio_pci virtio_blk virtio_console ext4; do
+    modprobe "$module" || echo "nazelo initrd: modprobe $module failed"
+done
+i=0
+while [ ! -b /dev/vda ] && [ "$i" -lt 100 ]; do sleep 0.1; i=$((i + 1)); done
+mkdir -p /newroot
+if ! mount -t ext4 -o ro /dev/vda /newroot; then
+    echo "nazelo initrd: cannot mount the guest image"
+    poweroff -f
+fi
+mount --move /dev /newroot/dev
+umount /proc /sys
+exec switch_root /newroot /usr/local/sbin/nazelo-guest-init

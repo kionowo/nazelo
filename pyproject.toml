@@ -1,0 +1,119 @@
+[build-system]
+requires = ["setuptools>=68.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "nazelo"
+version = "0.1.0"
+description = "naZelo - Secure execution sandbox for AI agents, code generation, and auditable dev workflows"
+readme = "README.md"
+# One version, floor and ceiling. 3.13 is not adopted yet and 3.11 is no
+# longer tested anywhere: every workflow in this workspace runs 3.12, and
+# the devcontainer does too. An open range advertises support for versions
+# nothing here exercises — the failure then lands on the user, at import.
+requires-python = ">=3.12,<3.13"
+# BUSL-1.1, converting to Apache-2.0 on 2030-12-23. `BUSL-1.1` IS a registered
+# SPDX identifier — an earlier comment here said it was not and named the file
+# instead, which left the two naZelo packages declaring one licence two ways.
+# The code is what a dependency scanner reads; LICENSE carries the parameters.
+license = { text = "BUSL-1.1" }
+authors = [
+    {name = "Kionowo", email = "support@nazelo.dev"}
+]
+keywords = ["sandbox", "execution", "isolation", "security", "ai-agents", "compliance", "bubblewrap", "gvisor", "firecracker"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Developers",
+    "Topic :: Software Development :: Quality Assurance",
+    # No license classifier: PyPI's classifiers have none for BUSL-1.1 (the
+    # SPDX identifier is in `license` above). Claiming Apache here contradicted
+    # the LICENSE — removed rather than reworded.
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.12",
+]
+
+dependencies = [
+    "blake3>=0.4.0",
+    "click>=8.1.0",
+    # Imported at module scope by action_gate and l7_action_sdk, which verify
+    # the Ed25519 signature on an action contract. It was missing here, so a
+    # `pip install nazelo` produced a package whose action gate raised
+    # ModuleNotFoundError — at the moment the gate is asked to refuse
+    # something, which is the worst possible time for a dependency to be
+    # discovered missing.
+    "cryptography>=42.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=7.4.0",
+    "pytest-asyncio>=0.21.0",
+    # The L7 parsers read bytes from a workload the threat model calls hostile,
+    # so they are property-fuzzed (tests/test_l7_fuzz.py). Declared here rather
+    # than left optional: those tests skip without it, and a silent skip in the
+    # one place the coverage was meant to happen is worse than no test at all.
+    "hypothesis>=6.100",
+    # A contract may declare a JSON Schema for a request body. Without this the
+    # validator is unavailable and the proxy refuses every body it was asked to
+    # check — correct, and it says so — but then the test that proves a
+    # CONFORMING body is allowed cannot run. Same reasoning as hypothesis
+    # above: the coverage has to be able to happen.
+    "jsonschema>=4.0",
+]
+
+# The body-schema feature only. A deployment that declares no `body_schema`
+# needs nothing here; one that does and lacks it has every such request refused,
+# with "the validator is unavailable" as the reason.
+schema = [
+    "jsonschema>=4.0",
+]
+
+# Real OT client libraries, for the end-to-end integration tests that drive the
+# L7 proxy with the frames a genuine client produces (so a spec-misreading in a
+# parser is caught by disagreeing with the client, not only by a hand-built
+# fixture). The unit and raw-socket tests do not need these; the tests in
+# tests/integration/test_l7_ot_real_clients.py skip without them.
+ot-clients = [
+    "pycomm3>=1.2",      # EtherNet/IP + CIP (Rockwell)
+    "pymcprotocol>=0.3", # SLMP (Mitsubishi MELSEC)
+    "pyads>=3.4",        # ADS/AMS (Beckhoff) — ships a Linux adslib
+    "fins>=1.0",         # FINS (Omron)
+    "asyncua>=1.0",      # OPC UA
+]
+
+[project.scripts]
+# `nazelo` is the command: naZelo is the product, the engine, and the command.
+nazelo = "nazelo.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/kionowo/nazelo"
+Repository = "https://github.com/kionowo/nazelo"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+include = ["nazelo*"]
+
+# The AppArmor profile TL3 needs on Ubuntu 24.04 and later: `nazelo
+# apparmor-profile` prints it from the installed package.
+[tool.setuptools.package-data]
+nazelo = ["apparmor/runsc", "vz/runner.swift"]
+
+[tool.pytest.ini_options]
+markers = [
+    "real_bwrap: touches the real launcher probe; not insulated from the host",
+]
+testpaths = ["tests"]
+addopts = "-q"
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "W"]
+
+# The only place a long line earns its keep: a markdown table in a module
+# docstring. Wrapping its columns makes it unreadable, and it is documentation,
+# not code.
+[tool.ruff.lint.per-file-ignores]
+"src/nazelo/recorders/__init__.py" = ["E501"]

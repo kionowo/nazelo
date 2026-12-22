@@ -1,0 +1,93 @@
+name: External job under real TL2 and TL3
+
+# tests/test_external_job.py measures the external-job contract's ceilings
+# for real, at TL2 (scratch tmpfs + Landlock) and TL3 (gVisor: scratch tmpfs,
+# the job as nobody), with cgroup memory/CPU, RLIMIT_FSIZE and the OOM and
+# fork counters. In the `CI` job those tests skip: pytest runs unprivileged
+# there, with no delegated cgroup, and conftest stands in for the cgroup. Here
+# the runner gets a cgroup v2 subtree delegated to its own user — made with
+# sudo, then owned by the runner — and the suite runs unprivileged inside it,
+# as on a workstation under `systemd-run --user --scope -p Delegate=yes`.
+# NAZELO_REQUIRE_TL2 and NAZELO_REQUIRE_TL3 turn those skips into failures, so
+# this job cannot go green on tests that did not run.
+#
+# Minutes: on demand, like CI — a manual run, [ci] in the commit message, or
+# a pull request labelled ci.
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "src/nazelo/external_job.py"
+      - "src/nazelo/_job_runner.py"
+      - "src/nazelo/backends.py"
+      - "tests/test_external_job.py"
+      - ".github/workflows/external-job-tl2.yml"
+  pull_request:
+    types: [opened, synchronize, reopened, labeled]
+    paths:
+      - "src/nazelo/external_job.py"
+      - "src/nazelo/_job_runner.py"
+      - "src/nazelo/backends.py"
+      - "tests/test_external_job.py"
+      - ".github/workflows/external-job-tl2.yml"
+permissions:
+  contents: read
+concurrency:
+  group: external-job-tl2-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  tl2:
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[ci]')) || (github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'ci'))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[dev]"
+          # runsc from gVisor's signed apt repository, as netns-integration.
+          curl -fsSL https://gvisor.dev/archive.key \
+            | sudo gpg --dearmor -o /usr/share/keyrings/gvisor-archive-keyring.gpg
+          echo "deb [arch=amd64 signed-by=/usr/share/keyrings/gvisor-archive-keyring.gpg] https://storage.googleapis.com/gvisor/releases release main" \
+            | sudo tee /etc/apt/sources.list.d/gvisor.list >/dev/null
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq bubblewrap gcc runsc
+          # Same reason as CI: AppArmor otherwise strips bwrap of the
+          # capabilities it needs inside its user namespace.
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+
+      - name: What the contract needs from this host
+        run: |
+          set -x
+          stat -fc %T /sys/fs/cgroup            # cgroup2fs
+          cat /sys/kernel/security/lsm          # landlock among them
+          test -x /usr/bin/python3
+          bwrap --version
+          runsc --version
+
+      - name: Real TL2 and TL3 tests in a delegated cgroup, unprivileged
+        env:
+          NAZELO_REQUIRE_TL2: "1"
+          NAZELO_REQUIRE_TL3: "1"
+        run: |
+          set -eu
+          cg=/sys/fs/cgroup/nazelo-ci
+          # The controllers must be enabled above the subtree, then the
+          # subtree is handed to this user, the way systemd delegates one.
+          echo "+cpu +memory +pids" | sudo tee /sys/fs/cgroup/cgroup.subtree_control
+          sudo mkdir -p "$cg/supervisor"
+          sudo chown -R "$(id -u):$(id -g)" "$cg"
+          # This shell, and so pytest, joins a leaf of the subtree; the
+          # sandboxes' cgroups are made beside it (no process in an inner node).
+          echo $$ | sudo tee "$cg/supervisor/cgroup.procs"
+          echo "+cpu +memory +pids" > "$cg/cgroup.subtree_control"
+          export NAZELO_CGROUP_ROOT="$cg"
+          cat /proc/self/cgroup
+          pytest tests/test_external_job.py -v -rs

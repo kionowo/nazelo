@@ -1,0 +1,178 @@
+name: macOS Virtualization.framework guest for external jobs
+
+# The linux lane of the external-job contract on a macOS host: each job boots a
+# Linux VM under Virtualization.framework from a read-only guest image, with no
+# network, no shared directory and no socket device, and runs under TL2 inside.
+# The image is built on Linux for amd64 and arm64 (scripts/vz-guest/build.sh).
+# The Intel macOS runner installs the amd64 one, compiles and signs
+# nazelo-vz-runner, and drives real jobs into it. The hosted Apple-silicon
+# runners offer no nested virtualization, so the arm64 image is booted under
+# QEMU emulation on Linux for the real jobs, and the Apple-silicon runner
+# checks what it can without a VM: build, sign, install, architecture. Each
+# NAZELO_REQUIRE_* turns a skip into a failure, so no job goes green on
+# tests that did not run.
+#
+# Minutes: on demand, like CI — a manual run, [ci] in the commit message, or
+# a pull request labelled ci.
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "src/nazelo/vz_guest.py"
+      - "src/nazelo/vz/**"
+      - "src/nazelo/guest_protocol.py"
+      - "src/nazelo/external_job_guest.py"
+      - "src/nazelo/external_job.py"
+      - "src/nazelo/_job_runner.py"
+      - "scripts/vz-guest/**"
+      - "tests/test_vz_guest.py"
+      - ".github/workflows/macos-vz-guest.yml"
+  pull_request:
+    types: [opened, synchronize, reopened, labeled]
+    paths:
+      - "src/nazelo/vz_guest.py"
+      - "src/nazelo/vz/**"
+      - "src/nazelo/guest_protocol.py"
+      - "src/nazelo/external_job_guest.py"
+      - "src/nazelo/external_job.py"
+      - "src/nazelo/_job_runner.py"
+      - "scripts/vz-guest/**"
+      - "tests/test_vz_guest.py"
+      - ".github/workflows/macos-vz-guest.yml"
+permissions:
+  contents: read
+concurrency:
+  group: macos-vz-guest-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  image:
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[ci]')) || (github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'ci'))
+    strategy:
+      fail-fast: false
+      matrix:
+        arch: [amd64, arm64]
+    runs-on: ubuntu-24.04
+    # arm64 is built here too: its chroot runs emulated (qemu-user, binfmt).
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      - name: Build the ${{ matrix.arch }} guest image
+        run: |
+          python -m pip install --upgrade pip
+          pip wheel --no-deps . -w dist
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq cpio e2fsprogs zstd
+          if [ "${{ matrix.arch }}" = arm64 ]; then
+            sudo apt-get install -y -qq qemu-user-static binfmt-support
+            ls /proc/sys/fs/binfmt_misc/
+          fi
+          sudo scripts/vz-guest/build.sh "$RUNNER_TEMP/vz-guest" dist/nazelo-*.whl "${{ matrix.arch }}"
+          ls -l "$RUNNER_TEMP/vz-guest"
+          file "$RUNNER_TEMP/vz-guest/kernel"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: vz-guest-image-${{ matrix.arch }}
+          path: |
+            ${{ runner.temp }}/vz-guest/kernel
+            ${{ runner.temp }}/vz-guest/initrd.gz
+            ${{ runner.temp }}/vz-guest/rootfs.img
+            ${{ runner.temp }}/vz-guest/ARCH
+            ${{ runner.temp }}/vz-guest/SHA256SUMS
+          retention-days: 3
+          if-no-files-found: error
+
+  # The amd64 image under Virtualization.framework itself, on an Intel Mac.
+  guest:
+    needs: image
+    runs-on: macos-15-intel
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: vz-guest-image-amd64
+          path: vz-guest-image
+      - name: naZelo on the host, the guest image and the runner
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[dev]"
+          python -m nazelo.vz_guest install vz-guest-image
+          python -m nazelo.vz_guest build-runner
+          python -m nazelo.vz_guest check
+          python -m nazelo.vz_guest validate
+      - name: Real jobs in the VZ guest, driven from macOS
+        env:
+          NAZELO_REQUIRE_VZ: "1"
+          NAZELO_VZ_EXPECT_MACHINE: x86_64
+        run: pytest tests/test_vz_guest.py -v -rs -k "not qemu"
+
+  # The arm64 image an Apple-silicon Mac would boot, booted under QEMU
+  # emulation: the hosted Apple-silicon runners offer no nested
+  # virtualization, so VZ itself cannot start a guest there. Same kernel,
+  # initramfs, root file system and port protocol; the real jobs run in it.
+  arm64-emulated:
+    needs: image
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: vz-guest-image-arm64
+          path: vz-guest-image
+      - name: QEMU and naZelo
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq qemu-system-arm
+          python -m pip install --upgrade pip
+          pip install -e ".[dev]"
+          (cd vz-guest-image && sha256sum -c SHA256SUMS && cat ARCH)
+      - name: Real jobs in the arm64 guest, under emulation
+        env:
+          NAZELO_VZ_QEMU_IMAGE: vz-guest-image
+          NAZELO_REQUIRE_VZ_QEMU: "1"
+          NAZELO_VZ_EXPECT_MACHINE: aarch64
+        run: pytest tests/test_vz_guest.py -v -rs -k "not vz]"
+
+  # What a hosted Apple-silicon runner can check: the runner compiles and
+  # signs there, the arm64 image installs and matches the host. VZ cannot
+  # even validate a configuration on it (no virtualization in that VM's
+  # hardware): the runner must say exactly that (exit 78), or succeed where
+  # the hardware does offer it.
+  arm64-runner:
+    needs: image
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: vz-guest-image-arm64
+          path: vz-guest-image
+      - name: Install, build the runner, validate the VM configuration
+        run: |
+          uname -m
+          python -m pip install --upgrade pip
+          pip install -e ".[dev]"
+          python -m nazelo.vz_guest install vz-guest-image
+          python -m nazelo.vz_guest build-runner
+          python -m nazelo.vz_guest check
+          status=0
+          python -m nazelo.vz_guest validate || status=$?
+          echo "validate exit=$status"
+          [ "$status" -eq 0 ] || [ "$status" -eq 78 ]
+      - name: The unit tests of the lane, on Apple silicon
+        run: pytest tests/test_vz_guest.py -v -rs -k "not vz] and not qemu]"

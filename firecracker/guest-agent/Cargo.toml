@@ -1,0 +1,28 @@
+[package]
+name = "nazelo-guest-agent"
+version = "0.1.0"
+edition = "2021"
+# Part of the naZelo engine (this repo is BSL 1.1), so this component is BSL too —
+# not Apache. BUSL-1.1 is a valid SPDX identifier; the repo's LICENSE (+ the
+# LICENSE-APACHE change license) govern. Coherence: no part of the engine is
+# accidentally more permissive than the whole.
+description = "Minimal vsock guest agent for naZelo Firecracker microVMs"
+license = "BUSL-1.1"
+# Built into the microVM rootfs; never a crates.io package.
+publish = false
+
+[[bin]]
+name = "nazelo-guest-agent"
+path = "src/main.rs"
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+libc = "0.2"
+
+[profile.release]
+opt-level = "s"
+lto = true
+strip = true
+panic = "abort"
+codegen-units = 1

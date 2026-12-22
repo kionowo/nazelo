@@ -1,0 +1,142 @@
+name: netns integration
+
+# The system-level guarantees (network namespaces, tc filters, eBPF egress)
+# can only be proven against a real kernel with CAP_SYS_ADMIN. The main `ci.yml`
+# job runs unprivileged, where these tests *skip* — and a skip is invisible, so
+# they silently rotted against a renamed API. This job makes the coverage
+# mandatory: NAZELO_REQUIRE_NETNS_COVERAGE=1 turns a missing prerequisite into a
+# hard collection error, and the whole job runs as root so the prerequisites
+# are actually present.
+# Minutes: runs on demand - a manual run, [ci] in the commit message, or a pull request labelled ci.
+on:
+  workflow_dispatch:
+  # The job's `if:` accepted `[ci]` on a push, but there was no push trigger,
+  # so `[ci]` never started it. Same paths as the pull request below.
+  push:
+    paths:
+      - "src/nazelo/backends.py"
+      - "src/nazelo/ebpf_egress.py"
+      - "src/nazelo/network_rules.py"
+      - "src/nazelo/l7_integration.py"
+      - "src/nazelo/l7_proxy.py"
+      - "src/nazelo/l7_proxy_server.py"
+      - "src/nazelo/l7_tls.py"
+      - "tests/integration/**"
+      - "tests/test_local_network_anchor.py"
+      - ".github/workflows/netns-integration.yml"
+  pull_request:
+    types:
+      - opened
+      - synchronize
+      - reopened
+      - labeled
+    paths:
+      # `src/nazelo/backends/**` was here and matched NOTHING: `backends.py` is
+      # a file, never a package. So the one job that proves the kernel-level
+      # guarantees never fired on a change to the code it covers — only on a
+      # change to the tests, or by hand. The subjects are named as files now.
+      - "src/nazelo/backends.py"
+      - "src/nazelo/ebpf_egress.py"
+      - "src/nazelo/network_rules.py"
+      - "src/nazelo/l7_integration.py"
+      - "src/nazelo/l7_proxy.py"
+      - "src/nazelo/l7_proxy_server.py"
+      - "src/nazelo/l7_tls.py"
+      - "tests/integration/**"
+      - "tests/test_local_network_anchor.py"
+      - ".github/workflows/netns-integration.yml"
+concurrency:
+  group: netns-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  netns:
+    if: github.event_name == 'workflow_dispatch' || github.event_name == 'workflow_call' || github.event_name == 'release' || startsWith(github.ref, 'refs/tags/') || (github.event_name == 'push' && contains(github.event.head_commit.message, '[ci]')) || (github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'ci'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      NAZELO_REQUIRE_NETNS_COVERAGE: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+
+      - name: Install
+        run: |
+          python -m pip install --upgrade pip
+          # ot-clients: the real EtherNet/IP, SLMP, FINS and ADS clients the OT
+          # integration tests drive. Without them those four tests skipped.
+          pip install -e ".[dev,ot-clients]"
+          # runsc for the networked TL3 tests, from gVisor's signed apt
+          # repository (its "latest" binary URL no longer exists). Without it
+          # those three tests skipped.
+          curl -fsSL https://gvisor.dev/archive.key \
+            | sudo gpg --dearmor -o /usr/share/keyrings/gvisor-archive-keyring.gpg
+          echo "deb [arch=amd64 signed-by=/usr/share/keyrings/gvisor-archive-keyring.gpg] https://storage.googleapis.com/gvisor/releases release main" \
+            | sudo tee /etc/apt/sources.list.d/gvisor.list >/dev/null
+          # clang + libbpf headers compile the generated eBPF programs; bpftool
+          # loads them. Two of those programs were shipped in a state where the
+          # verifier refused them, and no test could see it because every test
+          # stopped at generation.
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq clang libbpf-dev runsc
+          if ! bpftool version >/dev/null 2>&1; then
+            curl -fsSL "https://github.com/libbpf/bpftool/releases/download/v7.7.0/bpftool-v7.7.0-amd64.tar.gz" \
+              | sudo tar -xz -C /usr/local/bin
+            sudo chmod +x /usr/local/bin/bpftool
+            hash -r
+          fi
+          /usr/local/bin/bpftool version 2>/dev/null || bpftool version
+
+      # The runner user is NOT root (it is `runner`, with passwordless sudo), so
+      # the tests must be invoked under sudo or CAP_SYS_ADMIN is absent and they
+      # skip. Assert the prerequisites rather than assume them, so a change to
+      # the runner image surfaces loudly instead of as silent absent coverage.
+      - name: Assert prerequisites
+        run: |
+          command -v nsenter >/dev/null || { echo "nsenter missing"; exit 1; }
+          # As root a TL1/TL2 workload runs as the invoking user: setpriv sets
+          # its ids, bwrap gives it a user namespace. Which bwrap, on record.
+          command -v setpriv >/dev/null || { echo "setpriv missing"; exit 1; }
+          bwrap --version
+          echo "invoking user under sudo: $(sudo sh -c 'echo $SUDO_UID:$SUDO_GID')"
+          sudo nsenter --net=/proc/1/ns/net -- true || { echo "cannot enter a netns"; exit 1; }
+          sudo docker info >/dev/null || { echo "no reachable docker daemon"; exit 1; }
+          command -v clang >/dev/null || { echo "clang missing"; exit 1; }
+          runsc --version | head -1 || { echo "runsc missing"; exit 1; }
+          sudo -E env "PATH=$PATH" bpftool version >/dev/null || { echo "bpftool unusable"; exit 1; }
+          # The L7 in-sandbox test proves the workload REACHES the allowed host
+          # through the proxy. With no outbound DNS there is nothing to reach,
+          # and the check would pass by being unable to run.
+          python -c "import socket; socket.gethostbyname('example.com')" \
+            || { echo "no outbound DNS: the L7 reach check cannot run"; exit 1; }
+
+      # -E keeps NAZELO_REQUIRE_NETNS_COVERAGE; PATH must be passed explicitly
+      # because sudo's secure_path drops the setup-python toolchain.
+      - name: Integration tests (must not skip)
+        run: |
+          # pipefail: without it the step's status was tee's, so six failing
+          # integration tests left this job green (run 46392563092).
+          set -o pipefail
+          sudo -E env "PATH=$PATH" pytest tests/integration/ -v -ra | tee /tmp/integration.log
+          # A skip is coverage gone. The two allowed: TL4, which needs KVM and a
+          # built kernel/rootfs and has its own workflow (tl4-service-doors.yml);
+          # and the unprivileged TL1/TL2 tests, which are not root's by
+          # definition and run in ci.yml's tl12-unprivileged, as the runner.
+          if grep -E "^SKIPPED" /tmp/integration.log \
+              | grep -v -e "test_tl4_service_doors.py" -e "test_unprivileged_tl12.py"; then
+            echo "an integration test skipped"; exit 1
+          fi
+
+      # The connected local anchor's own tests need root as well: in `ci.yml`
+      # they skip. Among them, the one that reproduces a runner's FORWARD DROP
+      # policy (Docker's) and checks the sandbox still gets out — the defect
+      # that left every sandbox here without egress.
+      - name: Local network anchor, as root (must not skip)
+        run: |
+          set -o pipefail
+          sudo -E env "PATH=$PATH" pytest tests/test_local_network_anchor.py -v -ra \
+            | tee /tmp/anchor.log
+          ! grep -E "^SKIPPED" /tmp/anchor.log || { echo "a root anchor test skipped"; exit 1; }

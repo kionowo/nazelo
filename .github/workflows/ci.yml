@@ -1,0 +1,267 @@
+name: CI
+
+# Re-armed on 2026-08-01. It had been dispatch-only since a lint debt turned it
+# red in July, so the test suite had not run in CI for a month — and one of the
+# 56 lint findings was a real defect (`Optional` undefined, which made
+# typing.get_type_hints() raise on attach()). A gate that is switched off
+# because it is red stops being a gate.
+#
+# Paths are scoped so documentation changes do not spend Actions minutes.
+# Minutes: runs on demand - a manual run, [ci] in the commit message, or a pull request labelled ci.
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "src/**"
+      - "tests/**"
+      - "pyproject.toml"
+      - ".github/workflows/ci.yml"
+  pull_request:
+    types:
+      - opened
+      - synchronize
+      - reopened
+      - labeled
+    paths:
+      - "src/**"
+      - "tests/**"
+      - "pyproject.toml"
+      - ".github/workflows/ci.yml"
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    if: github.event_name == 'workflow_dispatch' || github.event_name == 'workflow_call' || github.event_name == 'release' || startsWith(github.ref, 'refs/tags/') || (github.event_name == 'push' && contains(github.event.head_commit.message, '[ci]')) || (github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'ci'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      matrix:
+        python-version: ['3.12']
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[dev]"
+          # The suite compiles the generated eBPF programs (clang + the libbpf
+          # headers) and confines processes with bubblewrap. Without these the
+          # tests do not skip — they FAIL, which is how the runner's missing
+          # packages read as a code regression.
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq clang libbpf-dev bubblewrap
+          # Ubuntu 24.04 restricts unprivileged user namespaces through
+          # AppArmor: bwrap creates the namespace and is then stripped of the
+          # capabilities inside it, so `--unshare-net` fails to bring up
+          # loopback with "operation not permitted". The sandbox refuses to run
+          # without a usable bwrap, so the suite cannot exercise it either.
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0 || true
+
+      - name: Lint
+        run: |
+          pip install ruff
+          ruff check src/ tests/
+
+      - name: Test
+        run: pytest tests/ -v
+
+  # TL3 where AppArmor restricts unprivileged user namespaces, for real — the
+  # default on ubuntu-24.04, and on every Ubuntu 24.04 machine. The `test` job
+  # lifts the restriction for bwrap; this one keeps it and measures what a user
+  # of a default Ubuntu gets: without naZelo's profile, TL3 is refused with the
+  # AppArmor reason and its fix; with it, a real TL3 workload runs.
+  tl3-apparmor:
+    if: github.event_name == 'workflow_dispatch' || github.event_name == 'workflow_call' || github.event_name == 'release' || startsWith(github.ref, 'refs/tags/') || (github.event_name == 'push' && contains(github.event.head_commit.message, '[ci]')) || (github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'ci'))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+
+      - name: Install naZelo
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[dev]"
+          # A backend cannot be built without a signing key; one of this run's
+          # own, never stored.
+          echo "NAZELO_SIGNING_KEY=$(openssl rand -hex 32)" >> "$GITHUB_ENV"
+
+      - name: gVisor, at a pinned release, checked
+        env:
+          # The release and SHA-512 the workspace pins; the
+          # SHA-512 is the one gVisor publishes beside the archive.
+          GVISOR_RELEASE: "20261012"
+          GVISOR_SHA512: 9606445eed5aedfcf05310e7ccef61d994089914c6622fc82624c24d2b18db1b2210f40e40a7be27b8b7772859de7d95c501b4eba66423053c960bf671377c5e
+        run: |
+          set -euo pipefail
+          archive="$RUNNER_TEMP/gvisor.tar.bz2"
+          curl -fsSL -o "$archive" \
+            "https://storage.googleapis.com/gvisor/releases/release/${GVISOR_RELEASE}/x86_64/gvisor.tar.bz2"
+          echo "${GVISOR_SHA512}  $archive" | sha512sum -c -
+          sudo mkdir -p /usr/local/lib/gvisor
+          sudo tar -xjf "$archive" -C /usr/local/lib/gvisor
+          sudo ln -sfn /usr/local/lib/gvisor/runsc /usr/local/bin/runsc
+          runsc --version
+          # The restriction this job is about is on, not lifted as in `test`.
+          echo "apparmor_restrict_unprivileged_userns = $(cat /proc/sys/kernel/apparmor_restrict_unprivileged_userns)"
+          test "$(cat /proc/sys/kernel/apparmor_restrict_unprivileged_userns)" = 1
+
+      - name: Without the profile, TL3 is refused and says why
+        env:
+          NAZELO_TL3_EXPECT: refused
+        run: |
+          set -o pipefail
+          nazelo backends | tee backends.log
+          grep -q "AppArmor restricts unprivileged user namespaces" backends.log
+          pytest tests/test_tl3_probe.py -o addopts= -p no:cacheprovider -v -s -rs \
+            -k agree_on_this_host | tee refused.log
+          grep -E "this host: probe=Probe\(ok=False.*reason=RunRefusal.ISOLATION_UNAVAILABLE" refused.log
+          grep -qE "=+ 1 passed" refused.log
+
+      - name: naZelo's AppArmor profile, loaded
+        run: |
+          set -euo pipefail
+          # AppArmor attaches it to the file executed: the link must lead
+          # where the profile says.
+          test "$(readlink -f "$(command -v runsc)")" = /usr/local/lib/gvisor/runsc
+          nazelo apparmor-profile | sudo tee /etc/apparmor.d/runsc >/dev/null
+          sudo apparmor_parser -r /etc/apparmor.d/runsc
+          sudo grep -x 'runsc (unconfined)' /sys/kernel/security/apparmor/profiles
+
+      - name: With it, a real TL3 workload runs
+        env:
+          NAZELO_TL3_EXPECT: works
+        run: |
+          set -o pipefail
+          # And a real workload that prints runsc's refusal and fails keeps its
+          # own result: the classification reads runsc's log, not its stderr.
+          pytest tests/test_tl3_probe.py -o addopts= -p no:cacheprovider -v -s -rs \
+            -k "agree_on_this_host or real_workload_printing" | tee works.log
+          grep -E "this host: probe=Probe\(ok=True.*exit=0 .*stdout='ran-at-tl3'" works.log
+          grep -qE "=+ 2 passed" works.log
+
+      - name: The untrusted preset, from the command line, as this user
+        run: |
+          set -o pipefail
+          # What `nazelo run --preset untrusted` gives someone on a default
+          # Ubuntu once the profile is loaded: a TL3 run, not root, no egress.
+          nazelo run --preset untrusted "echo untrusted-ran" | tee untrusted.log
+          grep -q "untrusted-ran" untrusted.log
+
+  # TL1 and TL2 run by an unprivileged user — the runner's own, never sudo for
+  # a test — where every other job that runs a workload is root (netns,
+  # tl4-service-doors) or lifts AppArmor's restriction for the whole runner
+  # (`test`). Without root bwrap makes the user namespace itself, so what is
+  # measured here is what only that path has: --disable-userns blocking the
+  # workload's own user namespaces (ENOSPC), the grant lifting it, the PID
+  # namespace, and the refusals.
+  #
+  # ubuntu-24.04 restricts unprivileged user namespaces through AppArmor
+  # (kernel.apparmor_restrict_unprivileged_userns = 1), as every Ubuntu 24.04
+  # machine does: bwrap gets its namespace stripped of capabilities and fails.
+  # The job keeps the restriction on and measures both sides of it, as
+  # tl3-apparmor does for runsc: first that TL1 and TL2 are refused with the
+  # AppArmor reason and its way out; then, with a profile that lets this one
+  # binary make user namespaces (the way out the refusal names, never the
+  # sysctl, which would lift it for every program), that they run.
+  # tests/integration/test_unprivileged_tl12.py; NAZELO_TL12_EXPECT makes a
+  # host that does not match a failure rather than a skip.
+  tl12-unprivileged:
+    if: github.event_name == 'workflow_dispatch' || github.event_name == 'workflow_call' || github.event_name == 'release' || startsWith(github.ref, 'refs/tags/') || (github.event_name == 'push' && contains(github.event.head_commit.message, '[ci]')) || (github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'ci'))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    env:
+      TL12_TESTS: tests/integration/test_unprivileged_tl12.py
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+
+      - name: Install naZelo, and bubblewrap if the image lacks it
+        run: |
+          set -euo pipefail
+          python -m pip install --upgrade pip
+          pip install -e ".[dev]"
+          echo "NAZELO_SIGNING_KEY=$(openssl rand -hex 32)" >> "$GITHUB_ENV"
+          # 0.8.0 or later (--disable-userns); Ubuntu 24.04 ships 0.9.0.
+          if ! command -v bwrap >/dev/null; then
+            sudo apt-get -o DPkg::Lock::Timeout=300 update -qq
+            sudo apt-get -o DPkg::Lock::Timeout=300 install -y -qq bubblewrap
+          fi
+          bwrap --version
+          # What this job is about: not root, and the restriction on.
+          echo "uid $(id -u), apparmor_restrict_unprivileged_userns = $(cat /proc/sys/kernel/apparmor_restrict_unprivileged_userns)"
+          test "$(id -u)" != 0
+          test "$(cat /proc/sys/kernel/apparmor_restrict_unprivileged_userns)" = 1
+
+      - name: Under AppArmor's restriction, TL1 and TL2 are refused and say why
+        env:
+          NAZELO_TL12_EXPECT: refused
+        run: |
+          set -o pipefail
+          nazelo backends | tee backends.log
+          grep -q "Ubuntu's AppArmor restriction refused bwrap" backends.log
+          pytest "$TL12_TESTS" -o addopts= -p no:cacheprovider -v -rs | tee refused.log
+          grep -qE "=+ 1 passed" refused.log
+
+      - name: An AppArmor profile that lets bwrap make user namespaces, loaded
+        run: |
+          set -euo pipefail
+          # AppArmor attaches a profile to the file executed, links resolved.
+          bwrap="$(readlink -f "$(command -v bwrap)")"
+          # The shape of naZelo's runsc profile (`nazelo apparmor-profile`) and
+          # of those Ubuntu ships for the same need: unconfined, plus userns.
+          printf '%s\n' 'abi <abi/4.0>,' 'include <tunables/global>' \
+            "profile bwrap $bwrap flags=(unconfined) {" '  userns,' \
+            '  include if exists <local/bwrap>' '}' | sudo tee /etc/apparmor.d/bwrap
+          sudo apparmor_parser -r /etc/apparmor.d/bwrap
+          sudo grep -x 'bwrap (unconfined)' /sys/kernel/security/apparmor/profiles
+          # Still on for every other program.
+          test "$(cat /proc/sys/kernel/apparmor_restrict_unprivileged_userns)" = 1
+
+      - name: With it, TL1 and TL2 run as this user, and their choices hold
+        env:
+          NAZELO_TL12_EXPECT: works
+        run: |
+          set -o pipefail
+          pytest "$TL12_TESTS" -o addopts= -p no:cacheprovider -v -rs | tee works.log
+          # Everything but the refusal ran: nothing skipped for want of the host.
+          grep -qE "=+ [0-9]+ passed, 1 skipped" works.log
+          # And from the command line, as someone would run it.
+          nazelo run -t 1 -c exec -c fs:read:workspace \
+            "sh -c 'unshare -U true || echo blocked'" | tee cli.log
+          grep -qx blocked cli.log
+
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    needs: test
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+
+      - name: Build package
+        run: |
+          pip install build
+          python -m build
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dist
+          path: dist/

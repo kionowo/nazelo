@@ -1,0 +1,40 @@
+name: Release to PyPI
+
+on:
+  release:
+    types: [published]
+
+# Publishing is not repeatable: a crate, a wheel or an image that is half
+# uploaded cannot simply be run again. Two of these must therefore never
+# overlap — and the one already running is never the one to kill, so this
+# QUEUES rather than cancels. Grouped by workflow and not by ref, because the
+# race that matters is two different versions going out at once.
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      id-token: write  # trusted publishing
+      contents: read
+
+    steps:
+      # The files the published release carries — the ones release-draft.yml
+      # built and smoke-tested — not a second build that nobody ran.
+      - name: The release's own files, checked against its SHA256SUMS
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          set -euo pipefail
+          mkdir dist && cd dist
+          gh release download "$TAG" -R "$GITHUB_REPOSITORY"
+          sha256sum -c SHA256SUMS
+          rm SHA256SUMS
+          ls -l
+
+      - name: Publish to PyPI
+        uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # release/v1
