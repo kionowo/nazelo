@@ -1,0 +1,131 @@
+name: docs
+
+# docs.nazelo.dev — the whole naZelo family, checked on every change to it.
+#
+# Separate from the test workflows on purpose: this job is Python only and takes
+# seconds, which is how documentation gets a gate without paying for a full
+# test run on prose.
+#
+# `--strict`, together with the `validation:` block in `mkdocs.yml`, fails on:
+#
+#   * a link that lands nowhere;
+#   * a link to a heading that does not exist;
+#   * a file under `docs/` that no nav entry publishes — so a new document is
+#     either on the site or the build says so;
+#   * a nav entry whose file is gone.
+#
+# The last three need the `validation:` block. Without it mkdocs reports an
+# unpublished document and a missing anchor at INFO and exits 0, so `--strict`
+# on its own does not catch either.
+#
+# ## Two repositories, one site
+#
+# naZelo Trust is a separate package in a separate repository with no domain of
+# its own — the family shares one brand and one domain, so its documentation
+# belongs here. `scripts/build-docs.sh` copies the sibling's `docs/` into
+# `docs/trust/` before mkdocs runs, so the nav can cover the family without a
+# plugin that clones over the network mid-build.
+#
+# A documentation change in nazelo-trust therefore has to rebuild this site. It
+# does not dispatch to here: a minted App token can read another repository for
+# a checkout and cannot create a dispatch in it (403, "Resource not accessible
+# by personal access token"). So that repository's workflow checks out both and
+# runs THIS script, deploying to the same Pages project.
+#
+# Either side publishing is correct, because each build contains both — whichever
+# lands last is complete, so there is no partial state to race into.
+#
+# ## The build that gates is the build that ships
+#
+# `docs.nazelo.dev` is a Cloudflare Pages project in **direct-upload** mode, and
+# this workflow uploads to it after `--strict` passes. The alternative —
+# Cloudflare pulling from GitHub and building a second time — lets a site go
+# live that CI never validated, because the two builds are not the same build.
+#
+# A pull request builds and does NOT upload: a preview URL for a branch is not
+# worth a deploy credential in a fork's context.
+# Minutes: deploys by itself; a pull request builds only when labelled ci.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: &docs_paths
+      - "docs/**"
+      - "mkdocs.yml"
+      - "mkdocs_hooks.py"
+      - "scripts/build-docs.sh"
+      - ".github/workflows/docs.yml"
+  pull_request:
+    types:
+      - opened
+      - synchronize
+      - reopened
+      - labeled
+    paths: *docs_paths
+
+concurrency:
+  group: docs-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    if: github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'ci')
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+
+    steps:
+      # Minted for this job and expired an hour later, from the
+      # `kionowo-guards` App (Contents read-only, installed on the
+      # organisation). Its two secrets are organisation-wide, so a
+      # repository stores nothing.
+      - name: A token that expires in an hour
+        id: token
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v2.1.4
+        with:
+          app-id: ${{ secrets.GUARD_APP_ID }}
+          private-key: ${{ secrets.GUARD_APP_PRIVATE_KEY }}
+          owner: ${{ github.repository_owner }}
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      # The sibling whose docs become the `trust/` section. Without it the build
+      # fails loudly rather than publishing a site with that section missing.
+      - name: Checkout nazelo-trust (its docs are the trust section)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: kionowo/nazelo-trust
+          # actions/checkout refuses a path outside $GITHUB_WORKSPACE, so the
+          # sibling lands inside this checkout; `_sibling/` is gitignored and
+          # scripts/build-docs.sh looks there.
+          path: _sibling/nazelo-trust
+          token: ${{ steps.token.outputs.token }}
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: docs/requirements.txt
+
+      - name: Install mkdocs
+        run: pip install -r docs/requirements.txt
+
+      - name: Build the site
+        run: ./scripts/build-docs.sh
+
+      - name: What was built
+        run: |
+          echo "pages:"; find site -name '*.html' | sed 's|^site/||' | sort
+
+      # Only from main or a dispatch, and only with the secrets present: a
+      # fork's pull request sees neither, and must not be able to publish.
+      - name: Deploy to docs.nazelo.dev
+        if: >-
+          github.event_name != 'pull_request' &&
+          github.ref == 'refs/heads/main' &&
+          github.event.repository.fork == false
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CF_PAGES_DEPLOY }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          npx --yes wrangler@4 pages deploy site \
+            --project-name nazelo-docs --branch main --commit-dirty=true

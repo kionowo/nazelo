@@ -1,0 +1,58 @@
+name: Windows Hyper-V guest boundary prototype
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - prototypes/windows_hyperv/**
+      - .github/workflows/windows-hyperv-prototype.yml
+permissions:
+  contents: read
+jobs:
+  guest:
+    runs-on: windows-2025
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - name: Measure a bounded guest with no host system mount
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $scratch = Join-Path $env:RUNNER_TEMP ("nazelo-hyperv-" + [guid]::NewGuid().ToString('N'))
+          $inputs = New-Item -ItemType Directory -Path (Join-Path $scratch 'input')
+          $hostSecret = Join-Path $scratch 'host-secret.txt'
+          Set-Content -LiteralPath $hostSecret -Value 'HOST_ONLY_SENTINEL'
+          $compiler = 'C:\msys64\mingw64\bin\gcc.exe'
+          if (Get-Command gcc -ErrorAction SilentlyContinue) { $compiler = (Get-Command gcc).Source }
+          & $compiler prototypes/windows_hyperv/worker.c -o (Join-Path $inputs.FullName 'worker.exe')
+          if ($LASTEXITCODE -ne 0) { throw 'Fixture compilation failed' }
+          docker pull mcr.microsoft.com/windows/nanoserver:ltsc2025
+          if ($LASTEXITCODE -ne 0) { throw 'Guest image pull failed' }
+          $imageId = docker image inspect --format '{{.Id}}' mcr.microsoft.com/windows/nanoserver:ltsc2025
+          if ($LASTEXITCODE -ne 0 -or $imageId -notmatch '^sha256:[0-9a-f]{64}$') { throw 'Image identity unavailable' }
+          # The prior 1GiB request was not enforced. Measure the utility VM's
+          # 20GiB disk boundary explicitly, never infer it from StorageOpt.
+          $dockerRoot = docker info --format '{{.DockerRootDir}}'
+          if ($LASTEXITCODE -ne 0) { throw 'Backing storage location unavailable' }
+          $backingDrive = [System.IO.Path]::GetPathRoot($dockerRoot).TrimEnd('\').TrimEnd(':')
+          if ((Get-PSDrive -Name $backingDrive).Free -lt 25GB) { throw 'Insufficient free backing storage for bounded 20GiB probe' }
+          $containerId = $null
+          try {
+            $containerId = docker create --isolation=hyperv --network none --memory 512m --cpu-count 1 --storage-opt size=20G --mount "type=bind,source=$($inputs.FullName),target=C:\input,readonly" $imageId C:\input\worker.exe $hostSecret
+            if ($LASTEXITCODE -ne 0 -or $containerId -notmatch '^[0-9a-f]{64}$') { throw 'Guest creation failed' }
+            docker inspect --format 'image={{.Image}} isolation={{.HostConfig.Isolation}} memory={{.HostConfig.Memory}} cpu_count={{.HostConfig.CpuCount}} storage={{json .HostConfig.StorageOpt}} network={{.HostConfig.NetworkMode}}' $containerId
+            if ($LASTEXITCODE -ne 0) { throw 'Guest configuration unavailable' }
+            docker start --attach $containerId
+            if ($LASTEXITCODE -ne 0) { throw 'Guest execution failed' }
+            $exitCode = docker inspect --format '{{.State.ExitCode}}' $containerId
+            if ($LASTEXITCODE -ne 0 -or $exitCode -ne '0') { throw "Guest fixture returned $exitCode" }
+            if (Test-Path -LiteralPath (Join-Path $inputs.FullName 'forbidden.txt')) { throw 'Read-only host input was modified' }
+            docker cp "${containerId}:C:\work\result.txt" (Join-Path $scratch 'result.txt')
+            if ($LASTEXITCODE -ne 0) { throw 'Guest result export failed' }
+            if ((Get-Content -LiteralPath (Join-Path $scratch 'result.txt') -Raw).Trim() -ne 'VM_RESULT_OK') { throw 'Guest result mismatch' }
+          } finally {
+            if ($containerId -match '^[0-9a-f]{64}$') {
+              docker rm --force $containerId
+              if ($LASTEXITCODE -ne 0) { throw 'Private guest cleanup failed' }
+            }
+          }

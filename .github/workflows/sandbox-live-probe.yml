@@ -1,0 +1,103 @@
+name: sandbox-live-probe
+
+# Capability probe for the GitHub-hosted runner: what does it actually allow?
+# We need a PRIVILEGED Linux with the eBPF toolchain (clang/bpftool), the
+# vcan module, and — for Firecracker — /dev/kvm. This job prints the ground
+# truth so the real live-isolation tests can be built on verified facts, not
+# assumptions. Manual-dispatch only, so it costs ~1-2 Actions minutes per run.
+on:
+  workflow_dispatch:
+
+# One run per ref at a time: a push that supersedes another cancels it instead
+# of paying for both to finish.
+concurrency:
+  group: sandbox-live-probe-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      # naZelo requires Python 3.12; the runner's own python3 is newer.
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+
+      - name: Identity, kernel, KVM
+        run: |
+          set -x
+          id
+          uname -a
+          cat /proc/sys/kernel/unprivileged_bpf_disabled || true
+          ls -l /dev/kvm || echo "NO /dev/kvm"
+
+      - name: Install eBPF + net + CAN toolchain
+        run: |
+          set -x
+          sudo apt-get update -qq
+          # One apt call per package. In a single call, ONE package that does
+          # not exist for this kernel aborts the whole transaction and nothing
+          # is installed — and the `|| true` then hides it, so the probe went on
+          # to report "cannot compile eBPF" when the truth was "libbpf-dev was
+          # never installed".
+          for pkg in clang llvm libbpf-dev bpftool iproute2 can-utils \
+                     linux-tools-common "linux-modules-extra-$(uname -r)"; do
+            sudo apt-get install -y -qq "$pkg" || echo "  (indisponible: $pkg)"
+          done
+          for t in clang bpftool tc ip cansend candump; do
+            printf '%-12s' "$t:"; command -v "$t" || echo ABSENT
+          done
+
+      - name: vcan module (M2 — virtual CAN)
+        run: |
+          set -x
+          sudo modprobe vcan && echo "modprobe vcan OK" || echo "modprobe vcan FAILED"
+          sudo ip link add dev vcan0 type vcan && echo "vcan0 created OK" || echo "vcan0 FAILED"
+          sudo ip link set up vcan0 || true
+          ip -details link show vcan0 || true
+
+      - name: netns + veth + clsact (M1/M3 substrate, real root)
+        run: |
+          set -x
+          sudo ip netns add zt
+          sudo ip link add zva type veth peer name zvb
+          sudo ip link set zvb netns zt
+          sudo tc qdisc add dev zva clsact && echo "clsact OK"
+          sudo ip netns exec zt ip link set lo up
+          sudo ip netns del zt; sudo ip link del zva 2>/dev/null || true
+
+      - name: Load a trivial eBPF program (does bpftool prog load work?)
+        run: |
+          set -x
+          cat > /tmp/min.c <<'EOF'
+          #include <linux/bpf.h>
+          #include <bpf/bpf_helpers.h>
+          SEC("tc")
+          int probe(struct __sk_buff *skb) { return 0; }
+          char _license[] SEC("license") = "GPL";
+          EOF
+          # -I<arch> is not optional: linux/types.h includes <asm/types.h>,
+          # which lives in the arch-specific include dir. Without it clang
+          # stops at "fatal error: 'asm/types.h' file not found" — and this
+          # probe would report the runner as unable to compile eBPF when the
+          # only thing missing was a flag. The product's own compile step
+          # passes the same include.
+          clang -O2 -target bpf -I/usr/include/"$(uname -m)"-linux-gnu \
+            -c /tmp/min.c -o /tmp/min.o
+          sudo bpftool prog load /tmp/min.o /sys/fs/bpf/probe && echo "BPF LOAD OK" || echo "BPF LOAD FAILED"
+          sudo rm -f /sys/fs/bpf/probe
+
+      - name: nazelo's own availability check (real interface)
+        run: |
+          set -x
+          python -m pip install --upgrade pip
+          pip install -e .
+          python - <<'PY'
+          from nazelo.ebpf_egress import EbpfEgressController
+          from nazelo.protocols import NullEvidenceRecorder
+          c = EbpfEgressController(NullEvidenceRecorder())
+          print("EbpfEgressController.is_available():", c.is_available())
+          PY

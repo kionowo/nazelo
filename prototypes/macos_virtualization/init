@@ -1,0 +1,46 @@
+#!/bin/sh
+set -e
+export PATH=/bin:/sbin
+mount -t proc proc /proc
+mount -t sysfs sysfs /sys
+mount -t devtmpfs devtmpfs /dev
+modprobe virtio_pci
+modprobe virtio_console
+if [ ! -c /dev/hvc0 ]; then
+    poweroff -f
+    exit 1
+fi
+exec </dev/hvc0 >/dev/hvc0 2>&1
+test -d /sys/block
+test -r /sys/block
+test -d /sys/class/net/lo
+status=0
+echo "guest_vcpus=$(nproc)"
+[ "$(nproc)" -eq 1 ] || status=1
+awk '/^MemTotal:/ { print "guest_memory_kib=" $2; found=1; if ($2 > 262144) exit 1 }
+     END { if (!found) exit 1 }' /proc/meminfo || status=1
+for device in /sys/block/*; do
+    [ -e "$device" ] || continue
+    # loop*/ram* are the kernel's own unbacked devices; an attached disk
+    # (virtio-blk, NVMe) has a bus device behind it.
+    if [ -e "$device/device" ]; then
+        echo "unexpected_block_device=$device"
+        status=1
+    else
+        echo "virtual_block_device=${device##*/}"
+    fi
+done
+for device in /sys/class/net/*; do
+    [ -e "$device" ] || continue
+    [ "${device##*/}" = lo ] || status=1
+done
+echo "VM_RESULT_OK" > /guest-result.txt
+[ "$(cat /guest-result.txt)" = VM_RESULT_OK ] || status=1
+echo "guest_scratch=ramfs_bounded_by_guest_memory"
+if [ "$status" -eq 0 ]; then
+    echo NAZELO_GUEST_LIMITS_OK
+else
+    echo NAZELO_GUEST_LIMITS_FAILED
+fi
+poweroff -f
+exit 1

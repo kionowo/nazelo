@@ -1,0 +1,42 @@
+# runsc: lets gVisor make the user namespace it runs in, on a host where
+# AppArmor restricts unprivileged user namespaces
+# (kernel.apparmor_restrict_unprivileged_userns = 1: by default from Ubuntu
+# 24.04, opt-in on 23.10). Without it, naZelo's TL3 (`runsc --rootless`) fails
+# before the workload starts:
+#
+#   Error executing inside namespace: re-executing self:
+#   fork/exec /proc/self/exe: permission denied
+#
+# The shape of the profiles Ubuntu ships for the same need (1password, Discord,
+# QtWebEngineProcess in /etc/apparmor.d): the restriction stays on for every
+# other program; this one binary, at this one path, may make user namespaces.
+#
+# flags=(unconfined), because the alternative is to confine runsc ourselves:
+# list every mount, pivot_root, capability and file it uses inside the
+# namespace, for each gVisor release. A list measured once and wrong at the
+# next release would break TL3 in a way that reads as a sandbox fault. gVisor's
+# own isolation is what confines the workload; this profile only takes the
+# binary out of the restriction, which is all the restriction asks for.
+#
+# The path is where gVisor's release is unpacked, not a /usr/local/bin/runsc
+# link: AppArmor attaches a profile to the file executed, after links are
+# resolved. `nazelo apparmor-profile` writes it with the path of the runsc on
+# PATH, resolved:
+#
+#   nazelo apparmor-profile | sudo tee /etc/apparmor.d/runsc >/dev/null
+#   sudo apparmor_parser -r /etc/apparmor.d/runsc
+#   sudo grep '^runsc ' /sys/kernel/security/apparmor/profiles
+#
+# Inside a container the container's own profile governs instead (see
+# naZelo's docs/REFERENCE.md, "gVisor where AppArmor restricts user
+# namespaces").
+
+abi <abi/4.0>,
+include <tunables/global>
+
+profile runsc /usr/local/lib/gvisor/runsc flags=(unconfined) {
+  userns,
+
+  # Site-specific additions and overrides. See local/README for details.
+  include if exists <local/runsc>
+}

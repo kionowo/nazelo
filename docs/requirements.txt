@@ -1,0 +1,5 @@
+# What builds the naZelo documentation site. Pinned so the pages a reader sees
+# are the ones CI checked, and so a theme release cannot change the rendering
+# under us.
+mkdocs==1.6.1
+mkdocs-material==9.8.2

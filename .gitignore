@@ -1,0 +1,41 @@
+__pycache__/
+
+# Cargo build artifacts
+target/
+firecracker/guest-agent/target/
+
+# Firecracker generated artifacts
+firecracker/rootfs.ext4
+firecracker/vmlinux
+firecracker/nazelo-guest-agent-*
+
+.coverage
+src/nazelo.egg-info/
+
+# The mkdocs output. Built by CI and uploaded from there; never committed.
+site/
+
+# Copied from the nazelo-trust repository by scripts/build-docs.sh, because the
+# family shares one documentation site. Generated — edit the originals there.
+docs/trust/
+
+# Where CI checks out the nazelo-trust sibling; see scripts/build-docs.sh.
+_sibling/
+
+# wrangler writes a deploy cache here. Not source.
+.wrangler/
+
+# graft's local graph cache — regenerable, not committed (run `graft build`).
+/graft/
+
+# graft's local wiring (`graft init`) — regenerable, and not distributed.
+/.ignore
+/.mcp.json
+/.claude/settings.json
+/.claude/settings.local.json
+/.claude/helpers/
+/.claude/skills/graft/
+
+# Local package builds: python -m build writes these.
+/build/
+/dist/
