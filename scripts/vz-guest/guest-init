@@ -1,0 +1,19 @@
+#!/bin/sh
+# init of the naZelo Virtualization.framework guest (PID 1, root image read-only):
+# private writable places in memory, cgroup v2, then one external job over the
+# virtio port "nazelo", then power off.
+export PATH=/usr/sbin:/usr/bin:/sbin:/bin
+mount -t proc proc /proc
+mount -t sysfs sysfs /sys
+mount -t cgroup2 cgroup2 /sys/fs/cgroup
+mount -t tmpfs -o mode=1777 tmpfs /tmp
+mount -t tmpfs -o mode=0755 tmpfs /run
+mount -t tmpfs -o mode=1777 tmpfs /var/tmp
+mount -t tmpfs -o mode=0755 tmpfs /home
+install -d -o nazelo -g nazelo -m 0700 /home/nazelo
+# bubblewrap needs unprivileged user namespaces; no AppArmor runs here.
+knob=/proc/sys/kernel/apparmor_restrict_unprivileged_userns
+[ -w "$knob" ] && echo 0 > "$knob"
+knob=/proc/sys/kernel/unprivileged_userns_clone
+[ -w "$knob" ] && echo 1 > "$knob"
+exec /opt/nazelo/bin/python -m nazelo.external_job_guest --port nazelo --power-off

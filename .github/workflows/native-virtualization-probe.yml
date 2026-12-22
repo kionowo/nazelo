@@ -1,0 +1,95 @@
+name: Native virtualization capability probe
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/native-virtualization-probe.yml
+permissions:
+  contents: read
+jobs:
+  macos:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15, macos-15-intel]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    steps:
+      - name: Measure native hypervisor creation with signed entitlement
+        shell: bash
+        run: |
+          uname -sm
+          sw_vers
+          sysctl kern.hv_support || true
+          cat > probe.c <<'EOF'
+          #include <Hypervisor/Hypervisor.h>
+          #include <stdio.h>
+          int main(void) {
+          #if defined(__arm64__)
+              hv_return_t result = hv_vm_create(NULL);
+          #else
+              hv_return_t result = hv_vm_create(HV_VM_DEFAULT);
+          #endif
+              printf("hv_vm_create=0x%x\n", (unsigned)result);
+              if (result == HV_SUCCESS) {
+                  printf("hv_vm_destroy=0x%x\n", (unsigned)hv_vm_destroy());
+              }
+              return 0;
+          }
+          EOF
+          cat > entitlements.plist <<'EOF'
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0"><dict>
+          <key>com.apple.security.hypervisor</key><true/>
+          <key>com.apple.security.virtualization</key><true/>
+          </dict></plist>
+          EOF
+          xcrun clang probe.c -framework Hypervisor -o probe
+          codesign --force --sign - --entitlements entitlements.plist probe
+          ./probe
+          cat > probe.swift <<'EOF'
+          import Virtualization
+          print("VZVirtualMachine.isSupported=\(VZVirtualMachine.isSupported)")
+          EOF
+          xcrun swiftc probe.swift -framework Virtualization -o vzprobe
+          codesign --force --sign - --entitlements entitlements.plist vzprobe
+          ./vzprobe
+  windows:
+    runs-on: windows-2025
+    timeout-minutes: 10
+    steps:
+      - name: Inspect Hyper-V capabilities without changing the runner
+        shell: pwsh
+        run: |
+          Get-CimInstance Win32_OperatingSystem | Select-Object Caption, Version | Format-List
+          Get-CimInstance Win32_ComputerSystem | Select-Object HypervisorPresent | Format-List
+          Get-CimInstance Win32_Processor | Select-Object Name, VirtualizationFirmwareEnabled, SecondLevelAddressTranslationExtensions, VMMonitorModeExtensions | Format-List
+          Get-Command Get-VM, New-VM, New-VHD, Get-HcsSystem -ErrorAction SilentlyContinue | Select-Object Name, Source | Format-Table
+          Get-WindowsOptionalFeature -Online -FeatureName Microsoft-Hyper-V | Select-Object FeatureName, State | Format-List
+          Get-Service vmms, vmcompute -ErrorAction SilentlyContinue | Select-Object Name, Status | Format-Table
+          if (Get-Command docker -ErrorAction SilentlyContinue) {
+            docker info --format 'server={{.ServerVersion}} os={{.OSType}} driver={{.Driver}}'
+            docker image ls --format '{{json .}}'
+          }
+      - name: Measure an ephemeral Hyper-V VM start
+        shell: pwsh
+        run: |
+          $probeVm = $null
+          try {
+            $probeName = "nazelo-probe-" + [guid]::NewGuid().ToString("N")
+            $probeVm = New-VM -Name $probeName -Generation 2 -MemoryStartupBytes 256MB -NoVHD -ErrorAction Stop
+            Set-VMProcessor -VM $probeVm -Count 1 -ErrorAction Stop
+            Start-VM -VM $probeVm -ErrorAction Stop
+            $probeVm | Get-VM | Select-Object Id, Name, State | Format-List
+            Write-Output "hyperv_vm_start=succeeded"
+          } catch {
+            Write-Output "hyperv_vm_start=unavailable"
+            Write-Output $_.Exception.ToString()
+          } finally {
+            if ($null -ne $probeVm) {
+              Stop-VM -VM $probeVm -TurnOff -Force -ErrorAction Stop
+              Remove-VM -VM $probeVm -Force -ErrorAction Stop
+            }
+          }

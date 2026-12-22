@@ -1,0 +1,94 @@
+# The naZelo documentation site — the whole family, from two repositories.
+#
+# `nav` is the authority on what ships: a document under `docs/` that is not
+# listed here fails the build (`--strict`), and so does a link that lands
+# nowhere or a nav entry whose file is gone.
+#
+# `docs/trust/` is GENERATED — `scripts/build-docs.sh` copies it from the
+# nazelo-trust repository before mkdocs runs, because the family shares one
+# brand and one domain and naZelo Trust has no domain of its own. Build with
+# that script, not with `mkdocs build` alone, or the trust nav entries have no
+# files. Edit those pages in the nazelo-trust repository.
+#
+# `docs-internal/` in the sibling stays behind: it sits outside its own
+# `docs_dir` for the same reason it sits outside this one.
+site_name: naZelo
+site_description: A sandbox that runs code you do not fully trust, a policy that decides what it may reach, and a signed chain that proves what happened.
+site_url: https://docs.nazelo.dev/
+repo_url: https://github.com/kionowo/nazelo
+edit_uri: ""
+
+docs_dir: docs
+
+# `--strict` alone does NOT catch a document that no nav entry publishes: mkdocs
+# reports it at INFO and exits 0. Verified 2026-08-26. These promote it to a
+# warning, which `--strict` then turns into a failure — so a new document is
+# either on the site or the build says so, and a page that quietly stops being
+# reachable is a red build rather than a page nobody visits.
+#
+# `anchors: warn` is the third one that is INFO by default: a link to a heading
+# that does not exist reports at INFO and exits 0. REFERENCE.md pointed three
+# times at `#l7-enforcement--the-userspace-stream-proxy` (two hyphens for the
+# em-dash, where mkdocs writes one) and every build was green.
+validation:
+  anchors: warn
+  nav:
+    omitted_files: warn
+    not_found: warn
+    absolute_links: warn
+  links:
+    not_found: warn
+    absolute_links: warn
+    unrecognized_links: warn
+
+# Makes the lowercase form of every page URL work; see the file for why.
+hooks:
+  - mkdocs_hooks.py
+  # Says once, and early, that `docs/trust/` has not been generated —
+  # instead of seventeen nav warnings that read as broken links here.
+  - mkdocs_hooks_trust.py
+
+nav:
+  - Home: index.md
+
+  - naZelo — the engine:
+      - Getting started: GETTING-STARTED.md
+      - Reference: REFERENCE.md
+      - Native execution (macOS, Windows): NATIVE-EXECUTION.md
+      - Release notes 0.1.0: RELEASE-NOTES-0.1.0.md
+
+  - naZelo Trust:
+      - Overview: trust/index.md
+      - Installing: trust/INSTALL.md
+      - Getting started: trust/GETTING-STARTED.md
+      - The conclusive test: trust/CONCLUSIVE-TEST.md
+      - Release notes 0.1.0: trust/RELEASE-NOTES-0.1.0.md
+
+  - Before you rely on it:
+      - Operating limits: trust/OPERATING-LIMITS.md
+      - Disclosure policy: trust/DISCLOSURE-POLICY.md
+      - Evidence contract: trust/EVIDENCE-CONTRACT.md
+      - Integration contract: trust/INTEGRATION-CONTRACT.md
+
+theme:
+  name: material
+  features:
+    - navigation.sections
+    - navigation.top
+    - content.code.copy
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      toggle: {icon: material/brightness-7, name: Switch to dark mode}
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      toggle: {icon: material/brightness-4, name: Switch to light mode}
+
+markdown_extensions:
+  - admonition
+  - attr_list
+  - tables
+  - toc: {permalink: true}
+  - pymdownx.details
+  - pymdownx.superfences
+  - pymdownx.highlight: {anchor_linenums: true}

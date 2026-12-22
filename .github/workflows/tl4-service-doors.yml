@@ -1,0 +1,91 @@
+name: TL4 service doors
+
+# A host service reached from inside a Firecracker guest, on a runner with
+# KVM. It builds a kernel and a rootfs the first time (cached afterwards) and
+# costs a few minutes, so it runs on demand like the other jobs: a manual run,
+# or, when a change touches the TL4 code below, a push to a ci/** branch, [ci]
+# in the commit message, or a pull request labelled ci. Before, only a manual
+# run or a ci/** branch started it, so a change to that code on main never did.
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "src/nazelo/backends.py"
+      - "src/nazelo/microvm_channel.py"
+      - "src/nazelo/service_doors.py"
+      - "src/nazelo/tokens.py"
+      - "firecracker/**"
+      - "tests/integration/test_tl4_service_doors.py"
+      - ".github/workflows/tl4-service-doors.yml"
+  pull_request:
+    types: [opened, synchronize, reopened, labeled]
+    paths:
+      - "src/nazelo/backends.py"
+      - "src/nazelo/microvm_channel.py"
+      - "src/nazelo/service_doors.py"
+      - "src/nazelo/tokens.py"
+      - "firecracker/**"
+      - "tests/integration/test_tl4_service_doors.py"
+      - ".github/workflows/tl4-service-doors.yml"
+
+concurrency:
+  group: tl4-service-doors-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  tl4-doors:
+    if: github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/heads/ci/') || (github.event_name == 'push' && contains(github.event.head_commit.message, '[ci]')) || (github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'ci'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      NAZELO_SIGNING_KEY: "00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+
+      - name: Install nazelo
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[dev]"
+
+      - name: Firecracker and KVM access
+        run: |
+          set -eux
+          ver=v1.14.0
+          curl -fsSL "https://github.com/firecracker-microvm/firecracker/releases/download/${ver}/firecracker-${ver}-x86_64.tgz" | tar -xz
+          sudo install -m 0755 "release-${ver}-x86_64/firecracker-${ver}-x86_64" /usr/local/bin/firecracker
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' \
+            | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+          ls -l /dev/kvm /dev/vhost-vsock
+
+      # Keyed on the builder AND the agent's source: an agent without the door
+      # relay would answer, run the command, and never listen.
+      - name: Restore the kernel and rootfs
+        id: artifacts
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: fc-artifacts
+          key: fc-artifacts-${{ hashFiles('firecracker/**') }}
+
+      - name: Build the kernel and rootfs
+        if: steps.artifacts.outputs.cache-hit != 'true'
+        run: |
+          set -eux
+          sudo ./firecracker/build_alpine_rootfs.sh --arch amd64 --out "$PWD/fc-artifacts"
+          sudo chown -R "$(id -u):$(id -g)" fc-artifacts
+
+      - name: A host service from inside the microVM
+        run: |
+          sudo -E env "PATH=$PATH" \
+            NAZELO_SIGNING_KEY="$NAZELO_SIGNING_KEY" \
+            NAZELO_REQUIRE_KVM_COVERAGE=1 \
+            NAZELO_FIRECRACKER_KERNEL="$PWD/fc-artifacts/vmlinux" \
+            NAZELO_FIRECRACKER_ROOTFS="$PWD/fc-artifacts/rootfs.ext4" \
+            python -m pytest tests/integration/test_tl4_service_doors.py -v -s
