@@ -2,4 +2,4 @@
 # are the ones CI checked, and so a theme release cannot change the rendering
 # under us.
 mkdocs==1.6.1
-mkdocs-material==9.8.2
+mkdocs-material==9.8.3
