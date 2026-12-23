@@ -171,7 +171,7 @@ def _refuse_host_netns(
     There is no way to enforce correctly from inside the host's namespace, so
     the only honest answer is to refuse (G1: an unenforceable policy is a
     refusal, never a warning). Callers that need egress must give the workload
-    its own network namespace — which is what the nazelo-critical backends
+    its own network namespace — which is what naZelo Critical's backends
     already do by joining their anchor container's netns.
     """
     try:

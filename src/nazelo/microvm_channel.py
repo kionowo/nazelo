@@ -1,7 +1,7 @@
 """Boot a Firecracker microVM and run one command in it.
 
 Two backends do this: ``MicroVMExecutionBackend`` here and
-``FirecrackerOTBackend`` in nazelo-critical. They differ in what the VM is
+``FirecrackerOTBackend`` in naZelo Critical. They differ in what the VM is
 plugged into — the OT one builds a per-sandbox bridge, a tap and a Ghost PLC
 container; this one does not — but the part that boots a microVM and speaks to
 its guest agent was written twice, and the second copy drifted.

@@ -15,8 +15,8 @@ here="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$here"
 
 # Where the sibling is: the CI layout (actions/checkout refuses a path outside
-# the workspace, so it lands inside this one), a side-by-side checkout, or the
-# workspace layout a developer has.
+# the workspace, so it lands inside this one), a side-by-side checkout, or a
+# nested layout a developer may have.
 trust=""
 for candidate in "_sibling/nazelo-trust" "../nazelo-trust" "../../_NAZELO/nazelo-trust"; do
   if [ -d "$candidate/docs" ]; then trust="$candidate"; break; fi

@@ -75,7 +75,7 @@ jobs:
 
     steps:
       # Minted for this job and expired an hour later, from the
-      # `kionowo-guards` App (Contents read-only, installed on the
+      # organisation's GitHub App (Contents read-only, installed on the
       # organisation). Its two secrets are organisation-wide, so a
       # repository stores nothing.
       - name: A token that expires in an hour

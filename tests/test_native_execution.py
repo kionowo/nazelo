@@ -369,15 +369,15 @@ def test_native_external_job_inherits_nothing_and_gets_what_it_declares(tmp_path
         argv, forced = ("/usr/bin/env",), set()
     outcome = ej.run(ej.ExternalJob(
         lane="host-native", argv=argv, inputs=(), output_dir=tmp_path / "o",
-        quotas=ej.JobQuotas(wall_seconds=60), env=(("MOKILI_TOLERANCE", "4ulp"),)))
+        quotas=ej.JobQuotas(wall_seconds=60), env=(("SOLVER_TOLERANCE", "4ulp"),)))
     assert outcome.valid, (outcome.status, outcome.stderr)
     seen = dict(line.split("=", 1) for line in outcome.stdout.splitlines()
                 if "=" in line and not line.startswith("="))
-    expected = {**ej.native_job_env(tmp_path / "o"), "MOKILI_TOLERANCE": "4ulp"}
+    expected = {**ej.native_job_env(tmp_path / "o"), "SOLVER_TOLERANCE": "4ulp"}
     upper = {k.upper(): v for k, v in seen.items()}
     assert "NAZELO_TEST_HOST_SECRET" not in upper
     assert "sentinel" not in upper.get("COMSPEC", "").lower()
     assert "HOSTSENTINEL" not in upper.get("PATHEXT", "")
-    assert upper["MOKILI_TOLERANCE"] == "4ulp" and upper["LANG"] == "C"
+    assert upper["SOLVER_TOLERANCE"] == "4ulp" and upper["LANG"] == "C"
     extra = set(upper) - {k.upper() for k in expected} - forced
     assert not extra, f"variables the job did not declare: {sorted(extra)}"

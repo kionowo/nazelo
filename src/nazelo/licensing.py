@@ -300,7 +300,7 @@ def _mock() -> Optional[Entitlement]:
     production without knowing since when.
 
     Honoured only where the environment says it is a test: ``ENVIRONMENT=test``,
-    as pimatika-critical gates its own mock. One variable set by mistake on a
+    as PimaTika Critical gates its own mock. One variable set by mistake on a
     production host — a copied ``.env``, an exported shell — used to unlock
     every paid product; it now takes two, and the second names a test run.
     Set alone, it is ignored, and the stderr line says so.

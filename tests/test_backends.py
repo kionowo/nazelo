@@ -1677,7 +1677,7 @@ class TestLaunchGateOrdering:
 
 # ---------------------------------------------------------------------------
 # Token lifecycle — the grant must outlast the command it authorises.
-# Mirrors the nazelo-critical lifecycle tests (TestTokenLifecycleCoverage) for
+# Mirrors naZelo Critical's lifecycle tests (TestTokenLifecycleCoverage) for
 # every core backend: TL1 / TL2 / gVisor / microVM.
 # ---------------------------------------------------------------------------
 

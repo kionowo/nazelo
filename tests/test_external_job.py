@@ -225,15 +225,15 @@ def test_every_lane_gives_the_whole_floor_a_value_and_adds_only_what_is_declared
         src, tmp_path, monkeypatch):
     from nazelo.backends import _ENV_EXECUTION_FLOOR
 
-    declared = {"MOKILI_TOLERANCE": "4ulp", "PATH": "/opt/sala/bin:/usr/bin:/bin"}
+    declared = {"SOLVER_TOLERANCE": "4ulp", "PATH": "/opt/solver/bin:/usr/bin:/bin"}
     p = ej.plan(job(src, tmp_path / "o", lane="host-native", env=declared), system="Windows")
     try:
         env = ej._request(p).env
         assert set(_ENV_EXECUTION_FLOOR) <= set(env)
-        assert env["MOKILI_TOLERANCE"] == "4ulp" and env["PATH"] == declared["PATH"]
+        assert env["SOLVER_TOLERANCE"] == "4ulp" and env["PATH"] == declared["PATH"]
         assert env["HOME"] == env["TMPDIR"] == str(p.output_dir)
         caps = ej._profile_for(p).capabilities
-        assert {"env:allow:MOKILI_TOLERANCE", "env:allow:PATH", "proc:governed"} <= caps
+        assert {"env:allow:SOLVER_TOLERANCE", "env:allow:PATH", "proc:governed"} <= caps
     finally:
         ej.cleanup_stage(p.stage)
     # What the backends then build from it (build_sandbox_env, governed): the
@@ -454,7 +454,7 @@ def test_real_job_sees_only_the_fixed_environment(real, src, tmp_path, monkeypat
 
 def test_real_job_gets_exactly_what_it_declares(real, src, tmp_path, monkeypatch):
     monkeypatch.setenv("HOST_SECRET", "s3cret")
-    declared = (("MOKILI_TOLERANCE", "4ulp"), ("OMP_NUM_THREADS", "1"))
+    declared = (("SOLVER_TOLERANCE", "4ulp"), ("OMP_NUM_THREADS", "1"))
     o = ej.run(job(src, tmp_path / "o", isolation=real, argv=("/usr/bin/env",), env=declared))
     assert o.valid, o.stderr
     seen = dict(line.split("=", 1) for line in o.stdout.splitlines() if "=" in line)

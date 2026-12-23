@@ -98,8 +98,8 @@ jobs:
 
       - name: gVisor, at a pinned release, checked
         env:
-          # The release and SHA-512 the workspace pins; the
-          # SHA-512 is the one gVisor publishes beside the archive.
+          # The pinned release and its SHA-512, the one gVisor
+          # publishes beside the archive.
           GVISOR_RELEASE: "20261012"
           GVISOR_SHA512: 9606445eed5aedfcf05310e7ccef61d994089914c6622fc82624c24d2b18db1b2210f40e40a7be27b8b7772859de7d95c501b4eba66423053c960bf671377c5e
         run: |

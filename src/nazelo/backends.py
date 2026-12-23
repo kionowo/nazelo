@@ -2038,8 +2038,8 @@ class _RunStampedRecorder(SealTrackingRecorder):
 
     The ``run_id`` is the correlation key that ties one sandbox run to whatever
     else the caller correlates it with — PimaTika's egress decisions, a Litatoli
-    chain — so an auditor can ask for everything about a single run (ADR-0005 in
-    nazelo-critical). Wrapping the recorder means every lifecycle event carries it
+    chain — so an auditor can ask for everything about a single run (ADR-0005).
+    Wrapping the recorder means every lifecycle event carries it
     without threading the id through each emit call.
 
     And, as a :class:`SealTrackingRecorder`, it keeps each event that failed to
@@ -3429,7 +3429,7 @@ class _NetworkLaunchGate:
 # Shared filesystem-restriction launcher (bubblewrap)
 #
 # Builds a bwrap invocation that mounts ONLY the granted filesystem scope and
-# hides the rest of the host FS. Both the TL2 backend and the nazelo-critical
+# hides the rest of the host FS. Both the TL2 backend and naZelo Critical's
 # backends compose this so that every workload — including protocol-specific
 # ones — is confined to the same signed fs:read/fs:write capability contract
 # before any protocol devices / namespaces / env vars are layered on.
@@ -5165,7 +5165,7 @@ class TrustLevel1Backend:
         # Compute the effective timeout up front and refuse *before* writing
         # state, starting processes, creating VMs, or attaching eBPF filters
         # when the token would expire first — a command must not outlive its
-        # capability (mirrors the nazelo-critical backends).
+        # capability (mirrors naZelo Critical's backends).
         effective_timeout = request.timeout or _DEFAULT_EXEC_TIMEOUT_S
         if not token_covers_duration(self._token, effective_timeout):
             raise ValueError(
@@ -5921,7 +5921,7 @@ class TrustLevel2Backend:
         # Compute the effective timeout up front and refuse *before* writing
         # state, starting processes, creating VMs, or attaching eBPF filters
         # when the token would expire first — a command must not outlive its
-        # capability (mirrors the nazelo-critical backends).
+        # capability (mirrors naZelo Critical's backends).
         effective_timeout = request.timeout or _DEFAULT_EXEC_TIMEOUT_S
         if not token_covers_duration(self._token, effective_timeout):
             raise ValueError(
@@ -7003,7 +7003,7 @@ class GVisorExecutionBackend:
         # Compute the effective timeout up front and refuse *before* writing
         # state, starting processes, creating VMs, or attaching eBPF filters
         # when the token would expire first — a command must not outlive its
-        # capability (mirrors the nazelo-critical backends).
+        # capability (mirrors naZelo Critical's backends).
         effective_timeout = request.timeout or _DEFAULT_EXEC_TIMEOUT_S
         if not token_covers_duration(self._token, effective_timeout):
             raise ValueError(
@@ -7773,7 +7773,7 @@ class MicroVMExecutionBackend:
         # Compute the effective timeout up front and refuse *before* writing
         # state, starting processes, creating VMs, or attaching eBPF filters
         # when the token would expire first — a command must not outlive its
-        # capability (mirrors the nazelo-critical backends).
+        # capability (mirrors naZelo Critical's backends).
         effective_timeout = request.timeout or _DEFAULT_EXEC_TIMEOUT_S
         if not token_covers_duration(self._token, effective_timeout):
             raise ValueError(

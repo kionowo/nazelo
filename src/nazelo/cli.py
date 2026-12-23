@@ -983,15 +983,13 @@ def token_verify(
 
 # Signing in from the terminal.
 #
-# The whole flow is `lisaba_saas_client` — the RFC 8252 loopback sign-in and
-# the session file at ~/.config/nazelo/session.json in 0600. Six products need
-# the same functions; the first one to need them wrote them in its own tree,
-# and copying that is how a repair lands on one side and nowhere else.
+# The whole flow comes from the optional account client — the RFC 8252
+# loopback sign-in and the session file at ~/.config/nazelo/session.json in 0600 — shared
+# with the operator's other products, so that a repair lands everywhere at once.
 #
-# It is the distribution `lisaba-saas-client`, built from the lisaba
-# repository, and it is not declared here, not even as an extra: it is on no
-# package index, and this package is published to PyPI, where an extra naming
-# it would install whatever someone registered under that name.
+# The client is not declared here, not even as an extra: it is on no package
+# index, and this package is published to PyPI, where an extra naming it would
+# install whatever someone registered under that name.
 try:  # pragma: no cover — the client is optional for an offline install
     from lisaba_saas_client import build_account_commands as _build_account
 
