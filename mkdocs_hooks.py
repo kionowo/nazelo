@@ -14,21 +14,9 @@ appears, remove one and the redirect goes with it.
 Cloudflare Pages allows 2100 redirect rules; a documentation site of this size
 uses a few dozen.
 
-Copied verbatim into each product repository rather than shared. The
-alternative is a published package that four documentation builds would have to
-depend on for a hundred-odd lines of `os.walk`, and the repositories are
-independently cloneable by design.
-
-**A change here has to be made in every copy, and a test enforces that.**
-`mkdocs_hooks.py` is listed in `MIRRORED` in the workspace's
-`tests/test_no_forked_files.py`: the fork scan does not report the copies as a
-fork, and a second test compares them byte for byte and fails on the first one
-that drifts. That is the whole bargain — the copy is allowed because it cannot
-silently become four different files.
-
-(This paragraph used to say the fork scan could not see the file, because its
-floor is 25 code lines and this had fewer. The file grew; the scan saw it; the
-guard was red for weeks.)
+The hook is self-contained on purpose: a hundred-odd lines of `os.walk` do
+not justify a published package, and the repository builds its documentation
+on its own.
 """
 
 from __future__ import annotations
@@ -93,7 +81,7 @@ def _shadowed(rules: list[str], built: set[str]) -> list[tuple[str, list[str]]]:
     """Each rule that would take a reader away from a page that exists.
 
     The reasoning in `_lowercase_rules` is easy to get wrong — it was got wrong
-    twice in one afternoon, each time shipping a live 404 that
+    more than once, each time shipping a live 404 that
     `mkdocs build --strict` was perfectly happy with. A redirect is invisible to
     mkdocs: it validates links between source pages and knows nothing about what
     the CDN will do with a request. So the rules are checked against the pages.
@@ -133,7 +121,7 @@ def _write_redirects(site_dir: str, rules: list[str]) -> None:
     print(f"INFO    -  _redirects: {len(rules)} lowercase URL rules")
 
 
-# --- Search engines and shared links (2026-10-18) ---------------------------
+# --- Search engines and shared links ----------------------------------------
 #
 # The same hook, because it is the one file every documentation site already
 # runs. Two things the theme does not do: a `robots.txt` naming the sitemap, so
@@ -141,13 +129,13 @@ def _write_redirects(site_dir: str, rules: list[str]) -> None:
 # and the Open Graph tags a link preview reads, so a shared documentation link
 # shows a title, a description and the product's card instead of a grey box.
 
-#: Training crawlers, refused as on every product site.
+#: Training crawlers, refused.
 _NO_TRAINING = ("Amazonbot", "Applebot-Extended", "Bytespider", "CCBot", "ClaudeBot",
                 "Google-Extended", "GPTBot", "meta-externalagent")
 
 
 def _product_site(site_url: str) -> str:
-    """`https://docs.litatoli.dev/` → `https://litatoli.dev`: where the card lives."""
+    """`https://docs.example.dev/` → `https://example.dev`: where the card lives."""
     return re.sub(r"^(https?://)docs\.", r"\1", site_url.rstrip("/"))
 
 
@@ -201,8 +189,7 @@ def on_post_build(config, **_kwargs) -> None:
     rules = _lowercase_rules(site_dir)
     shadowed = _shadowed(rules, _pages_built(site_dir))
 
-    # A rule that hides a page aborts the build — here, in every repository that
-    # copies this file, before anything is uploaded.
+    # A rule that hides a page aborts the build, before anything is uploaded.
     if shadowed:
         lines = "\n".join(
             f"  {rule}\n    would take a reader away from: {', '.join(pages)}"
