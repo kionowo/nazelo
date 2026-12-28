@@ -24,7 +24,7 @@ done
 if [ -z "$trust" ]; then
   echo "error: nazelo-trust not found beside this repository." >&2
   echo "       This site publishes the whole family, so the build needs it:" >&2
-  echo "         git clone https://github.com/kionowo/nazelo-trust ../nazelo-trust" >&2
+  echo "         git clone https://github.com/kionowo/pizeli ../nazelo-trust" >&2
   exit 1
 fi
 

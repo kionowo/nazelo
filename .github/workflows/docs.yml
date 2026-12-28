@@ -93,7 +93,7 @@ jobs:
       - name: Checkout nazelo-trust (its docs are the trust section)
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          repository: kionowo/nazelo-trust
+          repository: kionowo/pizeli
           # actions/checkout refuses a path outside $GITHUB_WORKSPACE, so the
           # sibling lands inside this checkout; `_sibling/` is gitignored and
           # scripts/build-docs.sh looks there.
