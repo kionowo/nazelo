@@ -8,8 +8,7 @@ reference, see [REFERENCE.md](REFERENCE.md).
 
 ## 1. Install naZelo
 
-Ubuntu 24.04 ships Python 3.12, which is the version naZelo needs (3.13 is not
-supported yet). Ubuntu does not let `pip` install into the system Python, so
+Ubuntu 24.04 ships Python 3.12, one of the versions naZelo supports (3.12–3.14). Ubuntu does not let `pip` install into the system Python, so
 naZelo goes in a virtual environment of its own:
 
 ```bash
@@ -24,11 +23,9 @@ This installs naZelo's runtime dependencies too: `blake3`, `click` and
 `cryptography`. Open a new terminal later and run `. ~/.venvs/nazelo/bin/activate`
 again before using `nazelo`.
 
-naZelo installs on Python 3.12 only; on another interpreter `pip` refuses it
-(`requires a different Python: … not in '<3.13,>=3.12'`). A release whose
-`python3` is not 3.12 — Ubuntu 26.04 ships 3.14 — needs a 3.12 for this
-environment, for instance from [uv](https://docs.astral.sh/uv/):
-`uv venv --seed -p 3.12 ~/.venvs/nazelo` in place of the `python3 -m venv` line.
+naZelo installs on Python 3.12–3.14 (so Ubuntu 26.04's Python 3.14 works as well).
+On a distribution with another interpreter, use e.g. [uv](https://docs.astral.sh/uv/)
+to create the environment: `uv venv --seed -p 3.12 ~/.venvs/nazelo`.
 
 ## 2. Install gVisor and naZelo's AppArmor profile
 

@@ -4,14 +4,11 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "nazelo"
-version = "0.1.0"
+version = "0.1.1"
 description = "naZelo - Secure execution sandbox for AI agents, code generation, and auditable dev workflows"
 readme = "README.md"
-# One version, floor and ceiling. 3.13 is not adopted yet and 3.11 is no
-# longer tested anywhere: every workflow in this workspace runs 3.12, and
-# the devcontainer does too. An open range advertises support for versions
-# nothing here exercises — the failure then lands on the user, at import.
-requires-python = ">=3.12,<3.13"
+# Only interpreter versions covered by the Python test/release smoke matrices.
+requires-python = ">=3.12,<3.15"
 # BUSL-1.1, converting to Apache-2.0 on 2030-12-23. `BUSL-1.1` IS a registered
 # SPDX identifier — an earlier comment here said it was not and named the file
 # instead, which left the two naZelo packages declaring one licence two ways.
@@ -30,6 +27,8 @@ classifiers = [
     # the LICENSE — removed rather than reworded.
     "Programming Language :: Python :: 3",
     "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
 ]
 
 dependencies = [
