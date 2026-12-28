@@ -20,7 +20,7 @@ name: docs
 #
 # ## Two repositories, one site
 #
-# naZelo Trust is a separate package in a separate repository with no domain of
+# PiZeLi is a separate package in a separate repository with no domain of
 # its own — the family shares one brand and one domain, so its documentation
 # belongs here. `scripts/build-docs.sh` copies the sibling's `docs/` into
 # `docs/trust/` before mkdocs runs, so the nav can cover the family without a

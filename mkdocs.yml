@@ -5,8 +5,8 @@
 # nowhere or a nav entry whose file is gone.
 #
 # `docs/trust/` is GENERATED — `scripts/build-docs.sh` copies it from the
-# nazelo-trust repository before mkdocs runs, because the family shares one
-# brand and one domain and naZelo Trust has no domain of its own. Build with
+# nazelo-trust repository before mkdocs runs, because PiZeLi's documentation
+# is hosted alongside naZelo's and needs no separate domain. Build with
 # that script, not with `mkdocs build` alone, or the trust nav entries have no
 # files. Edit those pages in the nazelo-trust repository.
 #
@@ -58,7 +58,7 @@ nav:
       - Release notes 0.1.1: RELEASE-NOTES-0.1.1.md
       - Release notes 0.1.0: RELEASE-NOTES-0.1.0.md
 
-  - naZelo Trust:
+  - PiZeLi:
       - Overview: trust/index.md
       - Installing: trust/INSTALL.md
       - Getting started: trust/GETTING-STARTED.md

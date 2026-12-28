@@ -396,7 +396,7 @@ Two certificates are involved, and each has a way to arrive:
       the real certificate, because there the two ends still secure the channel
       between themselves;
     * **a trust list**, for a client pointed at a certificate store. Under
-      naZelo Trust's `nazelo-trust run --l7` (this package's `nazelo run`
+      PiZeLi's `pizeli run --l7` (this package's `nazelo run`
       has no L7 option) the sandbox gets one in the layout OPC 10000-12 Annex
       F.1 recommends — the certificate in `trusted/certs` as DER — with its
       root in `NAZELO_OPCUA_TRUST_STORE`;
@@ -627,7 +627,7 @@ write.
 | `ads:write_control` | `0x0005` |  | |
 
 The per-host policies come from the governance layer (the signed permit, via
-naZelo Trust / `nazelo-critical`); the core ships the proxy and the parsers, not
+PiZeLi / `nazelo-critical`); the core ships the proxy and the parsers, not
 the policies. An unlisted host gets a deny-all policy.
 
 **Which data classes it can detect.** A contract's `blocked_data_classes` names
@@ -1461,7 +1461,7 @@ Backend(
 ```
 
 `TrustLevel1Backend` also takes `l7_policy` (the stream proxy's per-host
-policies, as naZelo Trust passes them).
+policies, as PiZeLi passes them).
 
 Available backends: `TrustLevel1Backend`, `TrustLevel2Backend`, `GVisorExecutionBackend`, `MicroVMExecutionBackend`. Critical-systems backends (`OTSandboxBackend`, `FirecrackerOTBackend`, `CANSandboxBackend`, `SerialSandboxBackend`, `GhostChipSandboxBackend`) ship in the `nazelo-critical` package.
 

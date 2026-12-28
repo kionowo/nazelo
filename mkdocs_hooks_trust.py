@@ -1,6 +1,6 @@
 """Say once that `docs/trust/` has not been generated, instead of 17 times.
 
-`docs/trust/` holds the naZelo Trust section. It is NOT in this repository: it
+`docs/trust/` holds the PiZeLi section. It is NOT in this repository: it
 is copied from the sibling `nazelo-trust` by `scripts/build-docs.sh`, and it is
 gitignored, because a section published from two places drifts between them.
 
@@ -32,6 +32,16 @@ def on_config(config, **_kwargs):
     """Abort early, with the one sentence that resolves it."""
     docs_dir = config["docs_dir"]
     if os.path.isdir(os.path.join(docs_dir, _SECTION)):
+        # Add the renamed release's entry only when the sibling already contains
+        # it. The naZelo docs update is safe to deploy before PiZeLi's release;
+        # every subsequent independent build then includes the new notes.
+        if os.path.isfile(os.path.join(docs_dir, _SECTION, "RELEASE-NOTES-0.1.1.md")):
+            for section in config.get("nav", []):
+                if isinstance(section, dict) and "PiZeLi" in section:
+                    pages = section["PiZeLi"]
+                    item = {"Release notes 0.1.1": "trust/RELEASE-NOTES-0.1.1.md"}
+                    if item not in pages:
+                        pages.insert(len(pages) - 1, item)
         return config
 
     # Only complain if the nav actually asks for it — a future build that drops

@@ -1,9 +1,8 @@
 #!/usr/bin/env bash
 # Build docs.nazelo.dev — the whole naZelo family, from two repositories.
 #
-# naZelo Trust is a separate package in a separate repository, and it has no
-# domain of its own: the family shares one brand and one domain, so its
-# documentation belongs on this site. Rather than a plugin that clones over the
+# PiZeLi is a separate package in a separate repository; its documentation
+# is hosted alongside naZelo's without a separate domain. Rather than a plugin that clones over the
 # network mid-build, the sibling's `docs/` is copied in here, before mkdocs runs.
 #
 # `docs/trust/` is therefore GENERATED and gitignored. Editing a file in it edits
@@ -18,7 +17,7 @@ cd "$here"
 # the workspace, so it lands inside this one), a side-by-side checkout, or a
 # nested layout a developer may have.
 trust=""
-for candidate in "_sibling/nazelo-trust" "../nazelo-trust" "../../_NAZELO/nazelo-trust"; do
+for candidate in "_sibling/pizeli" "../pizeli" "_sibling/nazelo-trust" "../nazelo-trust" "../../_NAZELO/nazelo-trust"; do
   if [ -d "$candidate/docs" ]; then trust="$candidate"; break; fi
 done
 

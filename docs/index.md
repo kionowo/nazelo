@@ -24,13 +24,13 @@ evidence of exactly what ran, how it ran, and why it was allowed.
   Windows (AppContainer): what it enforces, and the gaps still open
 - **[Release notes 0.1.0](RELEASE-NOTES-0.1.0.md)** — what this release contains
 
-## naZelo Trust — the composition
+## PiZeLi — the composition
 
 Three engines, one guarantee: PimaTika decides egress from a signed manifest,
 naZelo enforces the decision, Litatoli seals the evidence — one command,
 correlated by one `run_id`.
 
-- **[naZelo Trust](trust/index.md)** — start here: one command that isolates,
+- **[PiZeLi](trust/index.md)** — start here: one command that isolates,
   decides and seals, and is free
 - **[Installing](trust/INSTALL.md)** · **[Getting
   started](trust/GETTING-STARTED.md)** · **[The conclusive
@@ -44,13 +44,13 @@ correlated by one `run_id`.
 
 Both products say so in their own words, and both are worth reading before you
 rely on either. naZelo enforces at the node; it cannot attest what a guest
-kernel did to itself. naZelo Trust correlates three engines; `enforced` and
+kernel did to itself. PiZeLi correlates three engines; `enforced` and
 `attested` are different claims.
 
 - **[naZelo — security model and limitations](REFERENCE.md#security-model)**
-- **[naZelo Trust — operating limits](trust/OPERATING-LIMITS.md)**
+- **[PiZeLi — operating limits](trust/OPERATING-LIMITS.md)**
 - **[Evidence contract](trust/EVIDENCE-CONTRACT.md)** — the canonical model of
-  what naZelo Trust proves
+  what PiZeLi proves
 - **[Integration contract](trust/INTEGRATION-CONTRACT.md)** — what the three
   engines guarantee together, what they need, and what they do not do
 
@@ -63,7 +63,7 @@ These ship with the source, because they are about building it:
 
 ## Licences
 
-naZelo and naZelo Trust are **source-available**, not open source: Business
+naZelo and PiZeLi are **source-available**, not open source: Business
 Source License 1.1, converting to Apache-2.0 on **2030-12-23**. You may read,
 build, run in production and audit them; you may not offer them to a third
 party as a hosted service.
