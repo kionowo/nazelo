@@ -738,6 +738,26 @@ they mount; at TL4 the guest agent is the relay.
 
 ## CLI reference
 
+### `nazelo demo`
+
+A real, fixed first-run workload for a non-root Linux/WSL2 host (including a
+Linux VM on other platforms), available in naZelo 0.1.2 and later.
+
+```bash
+nazelo demo
+nazelo demo --backend bubblewrap
+```
+
+The default is TL3/gVisor. The second explicitly selects TL1/bubblewrap, not
+an alternative TL3 implementation. The demo runs only a fixed echo command in
+an empty temporary workspace; it grants no network access, uses a fresh
+capability signing key in a child process with a restricted environment, and
+does not seal evidence. It takes no workload arguments, refuses root and does
+not fall back, install backends, change host security policy or test egress
+filter enforcement. See [getting started](GETTING-STARTED.md#first-try-a-fixed-workload)
+for backend setup. The exit code reflects the actual run; a non-zero result
+does not claim completion.
+
 ### `nazelo run`
 
 Execute a command inside a sandbox.

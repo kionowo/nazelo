@@ -794,9 +794,15 @@ def demo(backend: str) -> None:
     # Use a separate interpreter: only this fixed demo gets a random key.
     # Do not replace the signing key cache in this process or relax the real
     # run/token key requirement. Do not append a demo to a production chain.
-    env = os.environ.copy()
+    # Do not let caller-controlled passthrough lists, credential variables,
+    # Litatoli settings, or backend overrides reach even the demo's engine
+    # process. Retain only the usual host execution/locale and state paths
+    # needed to find the chosen backend and recover an incomplete teardown.
+    safe_host_vars = ("PATH", "HOME", "USER", "LOGNAME", "LANG", "LC_ALL",
+                      "LC_CTYPE", "TMPDIR", "XDG_RUNTIME_DIR", "XDG_STATE_HOME")
+    env = {name: os.environ[name] for name in safe_host_vars if name in os.environ}
+    env.setdefault("PATH", os.defpath)
     env["NAZELO_SIGNING_KEY"] = secrets.token_hex(32)
-    env.pop("NAZELO_EVIDENCE_LOG", None)
     if backend == "gvisor":
         policy = ("--preset", "untrusted")
         label = "TL3 / gVisor"
@@ -809,12 +815,12 @@ def demo(backend: str) -> None:
     click.echo("Fixed workload, empty workspace, temporary capability key; no sealed evidence.")
     with tempfile.TemporaryDirectory(prefix="nazelo-demo-") as directory:
         argv = [
-            sys.executable, "-c", "from nazelo.cli import main; main()",
+            sys.executable, "-I", "-c", "from nazelo.cli import main; main()",
             "run", *policy, "--workspace", directory, "--argv", "--",
             "/usr/bin/echo", "hello from the sandbox",
         ]
         try:
-            result = subprocess.run(argv, env=env, check=False)
+            result = subprocess.run(argv, cwd=directory, env=env, check=False)
         except OSError as exc:
             raise click.ClickException(f"Could not launch the demo: {exc}") from None
     if result.returncode:

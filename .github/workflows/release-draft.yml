@@ -102,6 +102,25 @@ jobs:
           nazelo apparmor-profile | sudo tee /etc/apparmor.d/runsc >/dev/null
           sudo apparmor_parser -r /etc/apparmor.d/runsc
 
+      - name: The fixed first-run demo
+        working-directory: ${{ runner.temp }}
+        run: |
+          set -euo pipefail
+          env NAZELO_SIGNING_KEY=invalid \
+            NAZELO_EVIDENCE_LOG="$RUNNER_TEMP/demo-must-not-seal.jsonl" \
+            nazelo demo 2>&1 | tee demo.log
+          grep -qx 'hello from the sandbox' demo.log
+          grep -qE '^run_id: [0-9a-f]{32}$' demo.log
+          grep -Fq 'evidence: not sealed' demo.log
+          grep -Fq 'Demo completed.' demo.log
+          test ! -e "$RUNNER_TEMP/demo-must-not-seal.jsonl"
+          if env PATH="$RUNNER_TEMP/venv/bin" nazelo demo > refused.log 2>&1; then
+            echo "demo unexpectedly passed without gVisor"
+            exit 1
+          fi
+          grep -Fq 'No fallback attempted' refused.log
+          ! grep -Fq 'Demo completed.' refused.log
+
       - name: The quickstart
         working-directory: ${{ runner.temp }}
         run: |

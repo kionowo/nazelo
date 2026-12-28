@@ -20,25 +20,25 @@ parties as a hosted sandbox service.
 
 ![Captured output of a successful naZelo gVisor demo](docs/images/demo-tl3.svg)
 
-*Actual terminal output from a local run of the installed development wheel (WSL2, TL3). Not a sealed evidence chain.*
+*Actual terminal output from a local run of the installed 0.1.2 candidate wheel (WSL2, TL3). Not a sealed evidence chain.*
 
 On Linux or WSL2, with gVisor (`runsc`) already installed, try a real sandbox
 execution of a fixed command. With [uv](https://docs.astral.sh/uv/) installed:
 
 ```bash
-uvx --python 3.12 --from nazelo nazelo demo
+uvx --python 3.12 --from 'nazelo>=0.1.2' nazelo demo
 ```
 
-Already installed naZelo? Just run `nazelo demo`. The demo uses an empty
+Already installed naZelo 0.1.2 or newer? Just run `nazelo demo`. Python 3.12–3.14 are supported. The first installation may download the package; the sandbox workload has no network grant. The demo uses an empty
 workspace, a fresh one-use capability signing key and no network grant. It
 needs no account, no environment-variable setup and no Litatoli installation.
 It reports the selected backend, actual output and the run ID; it does not
-claim sealed evidence or test egress filtering.
+claim sealed evidence or test egress filtering. The demo ignores caller credential and passthrough configuration.
 
 Have bubblewrap but not gVisor? Explicitly try the fixed workload at **TL1**:
 
 ```bash
-uvx --python 3.12 --from nazelo nazelo demo --backend bubblewrap
+uvx --python 3.12 --from 'nazelo>=0.1.2' nazelo demo --backend bubblewrap
 ```
 
 TL1 is native Linux containment, not the TL3 isolation of the untrusted

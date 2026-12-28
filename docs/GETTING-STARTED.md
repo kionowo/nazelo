@@ -2,7 +2,7 @@
 
 This takes you, as an ordinary (non-root) user on **Ubuntu 24.04**, from a fresh
 machine to a command running in the sandbox, its evidence, and a verified
-capability token. Every command below can be pasted as is. The `dev` and `ci`
+capability token. The shell snippets are intended for this Linux setup; the token verification example uses values from your own issued token. The `dev` and `ci`
 presets, which grant network and need root, come last. For the full technical
 reference, see [REFERENCE.md](REFERENCE.md).
 
@@ -12,20 +12,20 @@ If your Linux or WSL2 machine already has gVisor and [uv](https://docs.astral.sh
 run:
 
 ```bash
-uvx --python 3.12 --from nazelo nazelo demo
+uvx --python 3.12 --from 'nazelo>=0.1.2' nazelo demo
 ```
 
-Or use `nazelo demo` if naZelo is already installed. No stable key, account,
+Or install naZelo 0.1.2 or newer and run `nazelo demo`. Python 3.12, 3.13 or 3.14 are supported; substitute the interpreter in the command above if needed. The first package installation can download dependencies; the **sandbox workload** has no network grant. No stable key, account,
 project files or Litatoli installation are required. The demo runs only its
 fixed command with an empty workspace, no network grant, a fresh capability
-key scoped to a child process and no sealed evidence.
+key scoped to an isolated child process and no sealed evidence. The demo ignores caller-provided capability/credential environment variables and does not append to an existing evidence chain. A successful demo confirms the selected backend ran the fixed workload; it is not an egress-filter test or a certification of the host.
 
 If bubblewrap is already available instead of gVisor, explicitly choose
 `nazelo demo --backend bubblewrap` for the same fixed command at TL1. This is
 not the TL3 untrusted preset. Neither choice falls back to the other.
 If the selected backend is unavailable, the demo exits unsuccessfully with
 the measured reason. It never uses sudo or changes host policy. On a fresh
-Ubuntu machine follow sections 1–2 for the one-time setup.
+Ubuntu machine follow sections 1–2 for the one-time setup. For TL1, install `bubblewrap` only if you explicitly want that lower-isolation demonstration; use a host that permits its unprivileged user namespaces. Do not run `nazelo demo` with sudo.
 
 The rest of this guide sets up a stable key and runs **your own** code at TL3.
 The normal CLI and sandbox guarantees are unchanged.

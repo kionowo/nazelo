@@ -29,18 +29,27 @@ def test_demo_has_fixed_policy_fresh_key_and_empty_workspace(
 ):
     monkeypatch.setenv("NAZELO_SIGNING_KEY", "a" * 64)
     monkeypatch.setenv("NAZELO_EVIDENCE_LOG", str(tmp_path / "existing.jsonl"))
+    monkeypatch.setenv("NAZELO_ENV_PASSTHROUGH", "NAZELO_SIGNING_KEY,DEMO_TEST_SENTINEL")
+    monkeypatch.setenv("DEMO_TEST_SENTINEL", "dummy-secret-not-for-child")
+    monkeypatch.setenv("NAZELO_STATE_DIR", str(tmp_path / "custom-state"))
+    monkeypatch.setenv("LITATOLI_BINARY", "not-a-demo-config")
+    monkeypatch.setenv("PYTHONPATH", str(tmp_path / "custom-python"))
     stable = _get_signing_key()
     keys = []
     directories = []
 
-    def child(argv, *, env, check):
-        assert argv[3:4] == ["run"]
-        assert argv[4:4 + len(expected)] == expected
+    def child(argv, *, cwd, env, check):
+        assert argv[1:4] == ["-I", "-c", "from nazelo.cli import main; main()"]
+        assert argv[4:5] == ["run"]
+        assert argv[5:5 + len(expected)] == expected
         directory = Path(argv[argv.index("--workspace") + 1])
         assert directory.is_dir() and not list(directory.iterdir())
+        assert Path(cwd) == directory
         directories.append(directory)
         assert argv[-4:] == ["--argv", "--", "/usr/bin/echo", "hello from the sandbox"]
-        assert "NAZELO_EVIDENCE_LOG" not in env
+        assert not {"NAZELO_EVIDENCE_LOG", "NAZELO_ENV_PASSTHROUGH",
+                    "DEMO_TEST_SENTINEL", "NAZELO_STATE_DIR", "LITATOLI_BINARY",
+                    "PYTHONPATH"} & env.keys()
         assert len(bytes.fromhex(env["NAZELO_SIGNING_KEY"])) == 32
         assert env["NAZELO_SIGNING_KEY"] != "a" * 64
         keys.append(env["NAZELO_SIGNING_KEY"])
@@ -55,6 +64,8 @@ def test_demo_has_fixed_policy_fresh_key_and_empty_workspace(
         assert keys[-1] not in result.output
     assert keys[0] != keys[1]
     assert all(not directory.exists() for directory in directories)
+    assert not (tmp_path / "existing.jsonl").exists()
+    assert not (tmp_path / "custom-state").exists()
     assert os.environ["NAZELO_SIGNING_KEY"] == "a" * 64
     assert os.environ["NAZELO_EVIDENCE_LOG"] == str(tmp_path / "existing.jsonl")
     assert _get_signing_key() == stable
