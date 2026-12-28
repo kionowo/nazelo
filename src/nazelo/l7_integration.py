@@ -9,7 +9,7 @@ a privileged host) is the only thing left to validate:
   its port and to the addresses its name resolved to before the run;
 - the **lifecycle + sealing**: :class:`L7ProxyManager` runs the proxy for the
   run, collects every decision, and seals them as ``sandbox.l7.decision`` so the
-  attestation can lift them (``nazelo_trust.run._l7_decisions_from_chain``).
+  attestation can lift them (``pizeli.run._l7_decisions_from_chain``).
 
 What still needs a privileged host: attaching that eBPF lock and running a real
 workload behind the proxy end-to-end — the same class of validation as the KVM

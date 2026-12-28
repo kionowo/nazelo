@@ -15,11 +15,11 @@ src/nazelo.egg-info/
 # The mkdocs output. Built by CI and uploaded from there; never committed.
 site/
 
-# Copied from the nazelo-trust repository by scripts/build-docs.sh, because the
+# Copied from the pizeli repository by scripts/build-docs.sh, because the
 # family shares one documentation site. Generated — edit the originals there.
 docs/trust/
 
-# Where CI checks out the nazelo-trust sibling; see scripts/build-docs.sh.
+# Where CI checks out the pizeli sibling; see scripts/build-docs.sh.
 _sibling/
 
 # wrangler writes a deploy cache here. Not source.

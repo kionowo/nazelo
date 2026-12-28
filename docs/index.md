@@ -68,7 +68,7 @@ Source License 1.1, converting to Apache-2.0 on **2030-12-23**. You may read,
 build, run in production and audit them; you may not offer them to a third
 party as a hosted service.
 
-The critical-domain packages — `nazelo-critical` and `nazelo-trust-critical`,
+The critical-domain packages — `nazelo-critical` and `pizeli-critical`,
 which add simulated protocol peers — are proprietary and documented with the
 package.
 

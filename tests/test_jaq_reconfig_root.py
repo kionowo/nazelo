@@ -11,7 +11,7 @@ from pathlib import Path
 import pytest
 
 _SCRIPT = (Path(__file__).resolve().parents[2]
-           / "nazelo-trust" / "examples" / "conclusive" / "jaq_reconfig.py")
+           / "pizeli" / "examples" / "conclusive" / "jaq_reconfig.py")
 _TOOLS = ("bpftool", "tc", "clang", "nsenter", "ip")
 _requires = pytest.mark.skipif(
     os.geteuid() != 0 or not all(shutil.which(t) for t in _TOOLS) or not _SCRIPT.exists(),

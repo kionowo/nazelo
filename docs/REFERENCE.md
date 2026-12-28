@@ -2061,7 +2061,7 @@ The command exceeded the timeout (default 30s). Increase with `--timeout` (CLI) 
 | `nazelo-critical` | Multi-domain critical-systems sandbox plugin — Ghost PLC, Ghost Chip, serial PTY, CAN bus, Firecracker backends covering ICS/OT, aerospace, automotive, medical, rail, maritime, energy, and identity protocol simulation |
 | `litatoli` | Cryptographic evidence engine — signs execution outcomes with BLAKE3 chain-linked audit trails |
 | `pimatika` | In-process governance enforcer — judges egress against a signed Workload Permit, emits litatoli-format evidence |
-| `nazelo-trust` | The composition — PimaTika decides egress from a signed manifest, naZelo enforces it, Litatoli seals the evidence, correlated by one `run_id` |
+| `pizeli` | The composition — PimaTika decides egress from a signed manifest, naZelo enforces it, Litatoli seals the evidence, correlated by one `run_id` |
 
 ## Positioning
 
@@ -2070,7 +2070,7 @@ naZelo          = "I don't trust the code"                          (sandboxed e
 litatoli        = "I don't trust what the agent claims"             (evidence verification)
 nazelo-critical = "I don't trust the critical-systems environment"  (multi-domain industrial protocol isolation)
 pimatika        = "I don't trust runtime drift from build intent"   (in-process governance enforcement)
-nazelo-trust    = "one command: decided, enforced, sealed"          (the three, composed)
+pizeli    = "one command: decided, enforced, sealed"          (the three, composed)
 ```
 
 ## Roadmap

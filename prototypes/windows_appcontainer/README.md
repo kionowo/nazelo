@@ -38,10 +38,10 @@ The AppContainer profile's own Temp directory is granted Modify and recorded in
 evidence. This prototype therefore has a private temporary write area in
 addition to the requested output directory; the strict read-only policy still
 needs a solution for it. Disk quota is not enforced. The prototype does not map
-AppContainer to a naZelo trust level and does not consume a PimaTika permit. It
+AppContainer to a PiZeLi level and does not consume a PimaTika permit. It
 requests deny-all by declaring no AppContainer capabilities, but the probe does
 not validate all network destinations. A PimaTika decision cannot map to the
 broad `internetClient` capability as a target-specific allow-list; a future
 permitted-egress path needs an enforcement mechanism such as Windows Filtering
 Platform policy. The production backend must refuse controls it cannot enforce
-and let naZelo Trust seal host-collected evidence under the same run ID.
+and let PiZeLi seal host-collected evidence under the same run ID.

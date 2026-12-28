@@ -26,7 +26,7 @@ name: docs
 # `docs/trust/` before mkdocs runs, so the nav can cover the family without a
 # plugin that clones over the network mid-build.
 #
-# A documentation change in nazelo-trust therefore has to rebuild this site. It
+# A documentation change in pizeli therefore has to rebuild this site. It
 # does not dispatch to here: a minted App token can read another repository for
 # a checkout and cannot create a dispatch in it (403, "Resource not accessible
 # by personal access token"). So that repository's workflow checks out both and
@@ -90,14 +90,14 @@ jobs:
 
       # The sibling whose docs become the `trust/` section. Without it the build
       # fails loudly rather than publishing a site with that section missing.
-      - name: Checkout nazelo-trust (its docs are the trust section)
+      - name: Checkout pizeli (its docs are the trust section)
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: kionowo/pizeli
           # actions/checkout refuses a path outside $GITHUB_WORKSPACE, so the
           # sibling lands inside this checkout; `_sibling/` is gitignored and
           # scripts/build-docs.sh looks there.
-          path: _sibling/nazelo-trust
+          path: _sibling/pizeli
           token: ${{ steps.token.outputs.token }}
 
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0

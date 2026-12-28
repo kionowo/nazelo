@@ -293,7 +293,7 @@ def verify_token(envelope: dict, *, now: Optional[datetime] = None) -> Entitleme
 def _mock() -> Optional[Entitlement]:
     """Development escape hatch, and it announces itself.
 
-    `NAZELO_MOCK_LICENSE=nazelo-critical,nazelo-trust-critical` — product
+    `NAZELO_MOCK_LICENSE=nazelo-critical,pizeli-critical` — product
     slugs, comma separated; `nazelo-critical:medical+finance` stands for a
     licence covering those words only. It prints on stderr every time,
     because a gate that can be turned off quietly is one somebody finds off in

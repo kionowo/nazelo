@@ -1,7 +1,7 @@
 """The L7 stream proxy under the eBPF bypass lock, in a real network namespace.
 
 Three guarantees that cannot be shown without CAP_SYS_ADMIN, and which were
-proven once by hand (`nazelo-trust/examples/conclusive/run_l7.sh`) and never
+proven once by hand (`pizeli/examples/conclusive/run_l7.sh`) and never
 again:
 
 1. **The bypass lock** — the eBPF allow-list is the proxy address ALONE, so the

@@ -6,7 +6,7 @@
 # network mid-build, the sibling's `docs/` is copied in here, before mkdocs runs.
 #
 # `docs/trust/` is therefore GENERATED and gitignored. Editing a file in it edits
-# a copy that the next build overwrites — change it in the nazelo-trust
+# a copy that the next build overwrites — change it in the pizeli
 # repository instead.
 set -euo pipefail
 
@@ -17,14 +17,14 @@ cd "$here"
 # the workspace, so it lands inside this one), a side-by-side checkout, or a
 # nested layout a developer may have.
 trust=""
-for candidate in "_sibling/pizeli" "../pizeli" "_sibling/nazelo-trust" "../nazelo-trust" "../../_NAZELO/nazelo-trust"; do
+for candidate in "_sibling/pizeli" "../pizeli" "../../_NAZELO/pizeli"; do
   if [ -d "$candidate/docs" ]; then trust="$candidate"; break; fi
 done
 
 if [ -z "$trust" ]; then
-  echo "error: nazelo-trust not found beside this repository." >&2
+  echo "error: pizeli not found beside this repository." >&2
   echo "       This site publishes the whole family, so the build needs it:" >&2
-  echo "         git clone https://github.com/kionowo/pizeli ../nazelo-trust" >&2
+  echo "         git clone https://github.com/kionowo/pizeli ../pizeli" >&2
   exit 1
 fi
 

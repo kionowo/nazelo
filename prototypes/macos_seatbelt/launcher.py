@@ -204,7 +204,7 @@ def main() -> int:
             "success": checks_ok,
             "limitations": ["sandbox-exec is deprecated and unsupported by Apple",
                             "no CPU, memory, or disk quotas", "one host-loopback probe only",
-                            "host evidence is not sealed by naZelo Trust/Litatoli"],
+                            "host evidence is not sealed by PiZeLi/Litatoli"],
         }
         write_evidence_safely(evidence_path, evidence)
         print(json.dumps(evidence, indent=2))

@@ -95,9 +95,9 @@ code. Add `--json` for a structured result.
 
 Everything published, as a site: <https://docs.nazelo.dev>
 
-naZelo Trust — the composition with PimaTika and Litatoli, which adds a signed
+PiZeLi — the composition with PimaTika and Litatoli, which adds a signed
 egress policy and a sealed evidence chain — is documented on the same site,
-under [naZelo Trust](https://docs.nazelo.dev/trust/).
+under [PiZeLi](https://docs.nazelo.dev/trust/).
 
 ## License
 

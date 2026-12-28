@@ -17,7 +17,7 @@ from pathlib import Path
 import pytest
 
 _SCRIPT = (Path(__file__).resolve().parents[2]
-           / "nazelo-trust" / "examples" / "conclusive" / "l7_in_sandbox.py")
+           / "pizeli" / "examples" / "conclusive" / "l7_in_sandbox.py")
 
 _TOOLS = ("bpftool", "tc", "clang", "nsenter", "ip")
 

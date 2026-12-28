@@ -4,7 +4,7 @@ The permit's semantic constraints (method, payload size, purpose, data class) ar
 L7 concern the kernel allow-list cannot see — under TLS it cannot even see the
 path. The decided direction is a controlled userspace proxy: the eBPF L3/L4
 boundary forces all egress through it, and it speaks the protocol and enforces
-the contract (see ``nazelo-trust/docs/L7-ENFORCEMENT-CONTRACT.md``).
+the contract (see ``pizeli/docs/L7-ENFORCEMENT-CONTRACT.md``).
 
 This module is the **muscle** that proxy calls, and it is a PURE function over
 bytes — given the first bytes of a connection and a per-host policy, it decides

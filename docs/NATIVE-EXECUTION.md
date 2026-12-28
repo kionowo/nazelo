@@ -148,4 +148,4 @@ firewall state; it verifies Job Object lifetime, not crash recovery of ACLs or
 network filters.
 
 Trust composition also passes on both runners against the same engine, in
-naZelo Trust's `native-composition.yml`, two cases per OS (signed PimaTika permit, with and without a real Litatoli seal).
+PiZeLi's `native-composition.yml`, two cases per OS (signed PimaTika permit, with and without a real Litatoli seal).
