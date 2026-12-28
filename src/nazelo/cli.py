@@ -763,6 +763,71 @@ def run(
 
 
 # ---------------------------------------------------------------------------
+# demo: fixed first run, never a new policy for user-supplied code
+# ---------------------------------------------------------------------------
+
+
+@main.command()
+@click.option(
+    "--backend", type=click.Choice(["gvisor", "bubblewrap"]), default="gvisor",
+    show_default=True, help="Choose the demo isolation explicitly. No fallback.",
+)
+def demo(backend: str) -> None:
+    """Try a fixed, network-disabled sandbox workload on Linux or WSL2.
+
+    No account, project files or persistent signing key are needed.
+    This is not a network-egress or sealed-evidence test.
+    """
+    import os
+    import secrets
+    import subprocess
+    import tempfile
+
+    if platform.system() != "Linux":
+        raise click.ClickException(
+            "This demo uses Linux backends. On Windows use WSL2; on macOS "
+            "use a Linux VM. See https://docs.nazelo.dev/NATIVE-EXECUTION/."
+        )
+    if os.geteuid() == 0:
+        raise click.ClickException("Run the demo as an ordinary user, not with sudo.")
+
+    # Use a separate interpreter: only this fixed demo gets a random key.
+    # Do not replace the signing key cache in this process or relax the real
+    # run/token key requirement. Do not append a demo to a production chain.
+    env = os.environ.copy()
+    env["NAZELO_SIGNING_KEY"] = secrets.token_hex(32)
+    env.pop("NAZELO_EVIDENCE_LOG", None)
+    if backend == "gvisor":
+        policy = ("--preset", "untrusted")
+        label = "TL3 / gVisor"
+    else:
+        policy = ("--trust-level", "1", "--capability", "exec",
+                  "--capability", "fs:read:workspace")
+        label = "TL1 / bubblewrap (local isolation, not TL3)"
+
+    click.echo(f"naZelo demo | {label} | no network grant")
+    click.echo("Fixed workload, empty workspace, temporary capability key; no sealed evidence.")
+    with tempfile.TemporaryDirectory(prefix="nazelo-demo-") as directory:
+        argv = [
+            sys.executable, "-c", "from nazelo.cli import main; main()",
+            "run", *policy, "--workspace", directory, "--argv", "--",
+            "/usr/bin/echo", "hello from the sandbox",
+        ]
+        try:
+            result = subprocess.run(argv, env=env, check=False)
+        except OSError as exc:
+            raise click.ClickException(f"Could not launch the demo: {exc}") from None
+    if result.returncode:
+        click.echo(
+            "Demo did not complete. No fallback attempted. "
+            "See https://docs.nazelo.dev/GETTING-STARTED/ for backend setup.",
+            err=True,
+        )
+        raise click.exceptions.Exit(result.returncode if result.returncode > 0 else 1)
+    click.echo("Demo completed. The selected backend executed the fixed command.")
+
+
+# ---------------------------------------------------------------------------
 # recover
 # ---------------------------------------------------------------------------
 

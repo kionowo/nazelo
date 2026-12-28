@@ -6,6 +6,30 @@ capability token. Every command below can be pasted as is. The `dev` and `ci`
 presets, which grant network and need root, come last. For the full technical
 reference, see [REFERENCE.md](REFERENCE.md).
 
+## First try: a fixed workload
+
+If your Linux or WSL2 machine already has gVisor and [uv](https://docs.astral.sh/uv/),
+run:
+
+```bash
+uvx --python 3.12 --from nazelo nazelo demo
+```
+
+Or use `nazelo demo` if naZelo is already installed. No stable key, account,
+project files or Litatoli installation are required. The demo runs only its
+fixed command with an empty workspace, no network grant, a fresh capability
+key scoped to a child process and no sealed evidence.
+
+If bubblewrap is already available instead of gVisor, explicitly choose
+`nazelo demo --backend bubblewrap` for the same fixed command at TL1. This is
+not the TL3 untrusted preset. Neither choice falls back to the other.
+If the selected backend is unavailable, the demo exits unsuccessfully with
+the measured reason. It never uses sudo or changes host policy. On a fresh
+Ubuntu machine follow sections 1–2 for the one-time setup.
+
+The rest of this guide sets up a stable key and runs **your own** code at TL3.
+The normal CLI and sandbox guarantees are unchanged.
+
 ## 1. Install naZelo
 
 Ubuntu 24.04 ships Python 3.12, one of the versions naZelo supports (3.12–3.14). Ubuntu does not let `pip` install into the system Python, so

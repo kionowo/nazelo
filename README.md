@@ -16,6 +16,39 @@ converting to Apache-2.0 on 2030-12-23. You may read, build, run in production,
 and audit it. The single restriction: you may not offer this code to third
 parties as a hosted sandbox service.
 
+## Try it first
+
+![Captured output of a successful naZelo gVisor demo](docs/images/demo-tl3.svg)
+
+*Actual terminal output from a local run of the installed development wheel (WSL2, TL3). Not a sealed evidence chain.*
+
+On Linux or WSL2, with gVisor (`runsc`) already installed, try a real sandbox
+execution of a fixed command. With [uv](https://docs.astral.sh/uv/) installed:
+
+```bash
+uvx --python 3.12 --from nazelo nazelo demo
+```
+
+Already installed naZelo? Just run `nazelo demo`. The demo uses an empty
+workspace, a fresh one-use capability signing key and no network grant. It
+needs no account, no environment-variable setup and no Litatoli installation.
+It reports the selected backend, actual output and the run ID; it does not
+claim sealed evidence or test egress filtering.
+
+Have bubblewrap but not gVisor? Explicitly try the fixed workload at **TL1**:
+
+```bash
+uvx --python 3.12 --from nazelo nazelo demo --backend bubblewrap
+```
+
+TL1 is native Linux containment, not the TL3 isolation of the untrusted
+preset. naZelo never falls back from TL3 to TL1. If your backend is missing or
+the host forbids its user namespaces, the demo stops and tells you why. Nothing
+is installed system-wide or configured by the demo. On Ubuntu 24.04+ gVisor
+may need the AppArmor profile described in
+[Getting Started](https://docs.nazelo.dev/GETTING-STARTED/). This first-run demo
+does not bypass host policy; it may require a one-time administrator setup.
+
 ## Install
 
 ```bash
@@ -28,14 +61,13 @@ AppContainer), and the external-job contract's `linux` lane runs each job in a
 Linux guest VM (Virtualization.framework, WSL2): see `docs/NATIVE-EXECUTION.md`
 and `docs/REFERENCE.md`.
 
-## Quickstart
+## Run your own code
 
 ```bash
-# naZelo signs its capability tokens with a keyed BLAKE3 MAC. Generate a key once.
+# Generate a persistent capability signing key once and store it securely.
 export NAZELO_SIGNING_KEY="$(python3 -c 'import os; print(os.urandom(32).hex())')"
 
-# Run a command in the sandbox, with no network. Needs gVisor's `runsc` (and,
-# on Ubuntu 24.04 and later, an AppArmor profile): see Getting Started.
+# TL3: gVisor, no network by default.
 nazelo run --preset untrusted "echo hello from the sandbox"
 ```
 
@@ -43,9 +75,13 @@ You will see:
 
 ```
 hello from the sandbox
-run_id: 50881a87a1d148e396b12cb2419bc586
+run_id: <unique run ID>
 evidence: not sealed (no --evidence-log / NAZELO_EVIDENCE_LOG)
 ```
+
+The normal run and token commands still require your explicitly configured
+stable key. Keep it private; do not generate a different one for each
+production invocation. Configure Litatoli separately when you need sealed evidence.
 
 ### Presets that grant network
 
