@@ -823,7 +823,7 @@ class TestInspectionConsumer:
 
 
 class TestBlockConsumersNotStartedWhenDeliveryUnavailable:
-    """C10: block-event ring buffers cannot be consumed (the kernel refuses the
+    """Block-event ring buffers cannot be consumed (the kernel refuses the
     map-iteration API the consumers poll), and the grant evidence already reports
     ``block_evidence_available: False``. So attaching a protocol filter must NOT
     start a block consumer (a polling thread + ``bpftool map dump`` subprocess)
@@ -1060,7 +1060,7 @@ class TestCanBpfProgramGeneration:
         assert "struct xdp_md" in prog
 
     def test_can_program_is_xdp_type_to_match_attach(self):
-        # Comment 5: the program is attached via `bpftool net attach xdp`, so
+        # The program is attached via `bpftool net attach xdp`, so
         # it must be a BPF_PROG_TYPE_XDP program — never a socket filter.
         prog = EbpfEgressController._generate_can_bpf_program([0x100])
         assert 'SEC("xdp")' in prog
@@ -1206,7 +1206,7 @@ class TestCANAttachFlow:
     def test_can_attach_starts_no_consumer_and_pins_no_block_map(
         self, mock_open, mock_rmtree, mock_mkdtemp, mock_run_cmd, _avail
     ):
-        """C10: CAN attach must NOT start _CANBlockConsumer nor pin the
+        """CAN attach must NOT start _CANBlockConsumer nor pin the
         can_block_events map — block-event delivery is unavailable (the ring
         buffer is unreadable), so the CAN ID filter is enforced in-kernel while
         no polling thread / `bpftool map dump` process is spawned."""
@@ -1534,7 +1534,7 @@ class TestLoopbackIsAllowedInBothDirections:
 
 
 class TestDropEvidence:
-    """Enforcer-observed drop evidence (ADR-0005 #2b): a per-destination drop
+    """Enforcer-observed drop evidence: a per-destination drop
     counter map, incremented best-effort at the SHOT, read at teardown."""
 
     def test_drop_counter_map_and_increment_present(self):

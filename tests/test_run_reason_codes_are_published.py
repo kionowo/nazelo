@@ -1,7 +1,6 @@
 """A refusal code the source can raise must be written down, and the other way.
 
-`CLAUDE.md`'s refusal rules end with "the published list is a test": a code is
-a promise to a caller that branches on it, so a code the source raises and the
+A code is a promise to a caller that branches on it, so a code the source raises and the
 reference does not list is a promise nobody can find, and a code the reference
 lists and the source cannot raise is a branch a caller writes for nothing.
 

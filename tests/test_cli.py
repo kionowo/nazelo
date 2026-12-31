@@ -389,7 +389,7 @@ def test_zero_exit_with_incomplete_execution_fails_and_keeps_diagnostics():
 
 
 class TestRunEgressController:
-    """Comment 6: the CLI must build an EbpfEgressController for egress profiles."""
+    """The CLI must build an EbpfEgressController for egress profiles."""
 
     @pytest.mark.parametrize(
         "preset,backend_attr",

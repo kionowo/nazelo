@@ -58,7 +58,7 @@ def _stub_network_anchor():
     the launch-gate ordering for real.
 
     That leaves the anchor *wiring* itself unasserted by this fixture, which is
-    exactly the G20 trap ("wired, but does its result change anything?"). It is
+    exactly the trap of "wired, but does its result change anything?". It is
     covered explicitly instead — see TestNetworkAnchorWiring below, which pins
     that the argv is nsenter-wrapped with the anchor's pid, that detach uses
     the anchor's pid rather than the reaped child's, and that the anchor is
@@ -273,7 +273,7 @@ class TestTrustLevel1BackendConstruction:
 
     def test_run_id_is_stamped_into_every_evidence_event(self, tmp_path):
         # The wrapper injects the run_id, so any lifecycle event a backend emits
-        # carries it — the join key with PimaTika/Litatoli (ADR-0005).
+        # carries it — the join key with PimaTika/Litatoli.
         class _Rec:
             def __init__(self):
                 self.events = []
@@ -1023,7 +1023,7 @@ class TestSandboxCommandNotBypassed:
 
 
 # ---------------------------------------------------------------------------
-# Filesystem capability enforcement (Comment 2)
+# Filesystem capability enforcement
 # ---------------------------------------------------------------------------
 
 
@@ -1248,7 +1248,7 @@ class TestFsCapabilityEnforcementTL4:
 
 
 # ---------------------------------------------------------------------------
-# Malformed command tokenization (Comment 3)
+# Malformed command tokenization
 # ---------------------------------------------------------------------------
 
 
@@ -1317,7 +1317,7 @@ class TestTokenizeCommandErrors:
 
 
 # ---------------------------------------------------------------------------
-# Token authority enforcement (Comment 1)
+# Token authority enforcement
 # ---------------------------------------------------------------------------
 
 
@@ -1380,7 +1380,7 @@ class TestTokenAuthorityEnforcement:
 
 
 # ---------------------------------------------------------------------------
-# extra_bind_paths must be covered by a signed fs:read capability (Comment 1)
+# extra_bind_paths must be covered by a signed fs:read capability
 # ---------------------------------------------------------------------------
 
 
@@ -1451,7 +1451,7 @@ class TestExtraBindPathValidation:
 
 
 # ---------------------------------------------------------------------------
-# No network egress before the eBPF filter is attached (Comment 2)
+# No network egress before the eBPF filter is attached
 # ---------------------------------------------------------------------------
 
 
@@ -1727,7 +1727,7 @@ class TestCoreBackendTokenLifecycle:
 
 
 # ---------------------------------------------------------------------------
-# Real filesystem-isolation tests (Comment 1) — exercised against a live
+# Real filesystem-isolation tests — exercised against a live
 # bubblewrap when available. Prove reads/writes outside the granted workspace
 # actually fail, not merely that the argv looks right.
 # ---------------------------------------------------------------------------
@@ -1865,7 +1865,7 @@ class TestRealFilesystemIsolation:
 
 
 class TestMicroVMPrerequisiteProbe:
-    """C13: MicroVMExecutionBackend.is_available() must cover the WHOLE execute
+    """MicroVMExecutionBackend.is_available() must cover the WHOLE execute
     path (firecracker, /dev/kvm, host vsock, readable kernel/rootfs images, and
     eBPF tooling when egress is granted), not just `firecracker` on PATH."""
 

@@ -594,7 +594,7 @@ class TestNetworkAnchorWiring:
 
 
 # ---------------------------------------------------------------------------
-# 6. A signed trust_level cannot be run under a weaker backend (G2)
+# 6. A signed trust_level cannot be run under a weaker backend
 # ---------------------------------------------------------------------------
 
 
@@ -646,7 +646,7 @@ class TestTrustLevelPinnedToBackend:
 
 
 # ---------------------------------------------------------------------------
-# 7. Evidence timestamps are aware UTC (G15)
+# 7. Evidence timestamps are aware UTC
 # ---------------------------------------------------------------------------
 
 
@@ -660,7 +660,7 @@ def test_evidence_timestamp_is_aware_utc():
 
 
 # ---------------------------------------------------------------------------
-# 8. is_available checks every binary attach() needs (G17)
+# 8. is_available checks every binary attach() needs
 # ---------------------------------------------------------------------------
 
 
@@ -714,7 +714,7 @@ class TestIsAvailableChecksAllBinaries:
 
 
 # ---------------------------------------------------------------------------
-# 9. verification_status is a sum type, not a lossy bool (G21)
+# 9. verification_status is a sum type, not a lossy bool
 # ---------------------------------------------------------------------------
 
 
@@ -757,7 +757,7 @@ class TestVerificationStatusIsNotLossy:
 
 
 # ---------------------------------------------------------------------------
-# 10. Resource caps are configurable, not hardcoded (G8)
+# 10. Resource caps are configurable, not hardcoded
 # ---------------------------------------------------------------------------
 
 
@@ -811,14 +811,14 @@ class TestCapsAreConfigurable:
 
 
 # ---------------------------------------------------------------------------
-# 11. TL1/TL3 mount the explicit fs grants they validate (Traycer C9 / G20)
+# 11. TL1/TL3 mount the explicit fs grants they validate
 # ---------------------------------------------------------------------------
 
 
 class TestExplicitFsGrantsAreMounted:
     """`fs:read:/path` / `fs:write:/path` were resolved by _check_fs_access and
     then never mounted, so an authorized path was silently inaccessible — a
-    validation whose result is discarded (G20)."""
+    validation whose result is discarded."""
 
     def _profile(self, extra_cap, granted_dir):
         return SandboxProfile(
@@ -894,7 +894,7 @@ class TestExplicitFsGrantsAreMounted:
 
 
 # ---------------------------------------------------------------------------
-# 12. Captured output is bounded; the supervisor can't be OOM'd (Traycer C5/G8)
+# 12. Captured output is bounded; the supervisor can't be OOM'd
 # ---------------------------------------------------------------------------
 
 
@@ -936,7 +936,7 @@ class TestOutputIsBounded:
 
 
 # ---------------------------------------------------------------------------
-# 13. The command timeout is capped to the token's remaining life (Traycer C7/G25)
+# 13. The command timeout is capped to the token's remaining life
 # ---------------------------------------------------------------------------
 
 

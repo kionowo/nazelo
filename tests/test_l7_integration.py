@@ -94,7 +94,7 @@ def test_unlisted_host_is_deny_all():
     assert d.action is Action.BLOCK
 
 
-# --- the signed destination: port and approved address (Traycer P0) ----------
+# --- the signed destination: port and approved address ----------
 
 
 async def _get_through(mgr_start, connect_to, host_header):
@@ -169,7 +169,7 @@ def test_a_signed_name_that_did_not_resolve_reaches_nothing():
     assert asyncio.run(scenario()) == b""
 
 
-# --- one listener per signed port (Traycer P1) --------------------------------
+# --- one listener per signed port --------------------------------
 
 
 def test_the_proxy_listens_on_every_signed_port_and_reads_the_port_dialled():

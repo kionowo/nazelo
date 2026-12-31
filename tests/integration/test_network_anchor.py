@@ -1,4 +1,4 @@
-"""Does the sandbox really get a network namespace of its own? (G24)
+"""Does the sandbox really get a network namespace of its own?
 
 A guarantee about the *system* — namespaces, tc filters, the kernel — cannot
 have a mock for its regression test: mocking `_run_cmd` proves the command

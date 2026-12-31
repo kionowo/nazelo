@@ -226,7 +226,7 @@ echo "--- Step 5/5: Fetching vmlinux for $KARCH..."
 # isolation tier. An unverified artifact here compromises every hardened
 # sandbox, so it enters ONLY against a pinned digest: download to a temp file,
 # verify SHA-256, then move into place. A download failure or digest mismatch
-# is a HARD build failure, never a warning (G23).
+# is a HARD build failure, never a warning.
 #
 # Pin the expected digest per kernel arch. Obtain it ONCE from a trusted
 # fetch and record it here (or override via NAZELO_VMLINUX_SHA256_<KARCH>):

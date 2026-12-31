@@ -147,7 +147,7 @@ class LitatoliEvidenceRecorder:
             ),
             "stderr": "",
         }
-        # Pass the correlation id (ADR-0005) so litatoli lifts it into the
+        # Pass the correlation id so litatoli lifts it into the
         # entry's structured, signed top-level run_id field — queryable with
         # `litatoli query --run-id`, instead of buried in the payload.
         cmd = [binary, "attest", "--log-file", str(self._log_file)]

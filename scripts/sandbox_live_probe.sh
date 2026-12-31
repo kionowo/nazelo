@@ -3,7 +3,7 @@
 #
 # Run this with root on any Linux box (Oracle Cloud Always-Free VM, a throwaway
 # cloud VM, etc.) to discover what the host actually allows before running the
-# live isolation tests (M1 egress netns, M2 CAN, M3 diode, Firecracker/KVM).
+# live isolation tests (egress netns, CAN, diode, Firecracker/KVM).
 # It only *observes* + creates/destroys throwaway resources; it changes nothing
 # permanent.
 #

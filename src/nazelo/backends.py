@@ -2038,7 +2038,7 @@ class _RunStampedRecorder(SealTrackingRecorder):
 
     The ``run_id`` is the correlation key that ties one sandbox run to whatever
     else the caller correlates it with — PimaTika's egress decisions, a Litatoli
-    chain — so an auditor can ask for everything about a single run (ADR-0005).
+    chain — so an auditor can ask for everything about a single run.
     Wrapping the recorder means every lifecycle event carries it
     without threading the id through each emit call.
 
@@ -5026,7 +5026,7 @@ class TrustLevel1Backend:
         self._token, self._profile_template = _bind_and_check_profile(
             token, profile, TrustLevel.LOCAL, self.backend_name)
         # Correlation id for the whole run, stamped into every evidence event via
-        # the wrapper (ADR-0005). Caller-supplied when part of a larger run
+        # the wrapper. Caller-supplied when part of a larger run
         # (a CLI --run-id, an orchestrator, an IDE plugin); generated otherwise.
         self._run_id = run_id or uuid.uuid4().hex
         self._verifier: EvidenceRecorder = _RunStampedRecorder(
@@ -5674,7 +5674,7 @@ class TrustLevel1Backend:
 
             # Charge setup against the grant: cap the command timeout to the
             # token's remaining life so it cannot run past expiry, even if setup
-            # (anchor start, DNS, clang, attach) already burned most of it (G25).
+            # (anchor start, DNS, clang, attach) already burned most of it.
             timeout = max(0.0, min(timeout, token_remaining_seconds(self._token)))
             # JAQ live tick: while the workload runs, drive adaptive containment
             # (sample the enforcer's telemetry, tighten the filter on drift). Only
@@ -5809,7 +5809,7 @@ class TrustLevel1Backend:
             if doors is not None:
                 doors.close()
 
-        # 6. Evidence: sandbox.destroy (Comment 1)
+        # 6. Evidence: sandbox.destroy
         if teardown_failures:
             return _degraded_result(
                 command_str, stdout, stderr, self.backend_name, truncated,
@@ -5872,7 +5872,7 @@ class TrustLevel2Backend:
         self._token, self._profile_template = _bind_and_check_profile(
             token, profile, TrustLevel.CONTAINED, self.backend_name)
         # Correlation id for the whole run, stamped into every evidence event via
-        # the wrapper (ADR-0005). Caller-supplied when part of a larger run
+        # the wrapper. Caller-supplied when part of a larger run
         # (a CLI --run-id, an orchestrator, an IDE plugin); generated otherwise.
         self._run_id = run_id or uuid.uuid4().hex
         self._verifier: EvidenceRecorder = _RunStampedRecorder(
@@ -6249,7 +6249,7 @@ class TrustLevel2Backend:
 
             # Charge setup against the grant: cap the command timeout to the
             # token's remaining life so it cannot run past expiry, even if setup
-            # (anchor start, DNS, clang, attach) already burned most of it (G25).
+            # (anchor start, DNS, clang, attach) already burned most of it.
             timeout = max(0.0, min(timeout, token_remaining_seconds(self._token)))
             stdout, stderr, truncated = communicate_bounded(
                 proc, timeout, request.max_output_bytes or _MAX_OUTPUT_BYTES,
@@ -6365,7 +6365,7 @@ class TrustLevel2Backend:
                     f"{f['resource']} ({f['reason']})" for f in teardown_failures)
                 + "; recorded for `nazelo recover`")
 
-        # 7. Evidence: sandbox.destroy (Comment 1)
+        # 7. Evidence: sandbox.destroy
         _emit_evidence(
             self._verifier,
             "sandbox.destroy",
@@ -6958,7 +6958,7 @@ class GVisorExecutionBackend:
         self._token, self._profile_template = _bind_and_check_profile(
             token, profile, TrustLevel.ISOLATED, self.backend_name)
         # Correlation id for the whole run, stamped into every evidence event via
-        # the wrapper (ADR-0005). Caller-supplied when part of a larger run
+        # the wrapper. Caller-supplied when part of a larger run
         # (a CLI --run-id, an orchestrator, an IDE plugin); generated otherwise.
         self._run_id = run_id or uuid.uuid4().hex
         self._verifier: EvidenceRecorder = _RunStampedRecorder(
@@ -7540,7 +7540,7 @@ class GVisorExecutionBackend:
 
             # Charge setup against the grant: cap the command timeout to the
             # token's remaining life so it cannot run past expiry, even if setup
-            # (anchor start, DNS, clang, attach) already burned most of it (G25).
+            # (anchor start, DNS, clang, attach) already burned most of it.
             timeout = max(0.0, min(timeout, token_remaining_seconds(self._token)))
             stdout, stderr, truncated = communicate_bounded(
                 proc, timeout, request.max_output_bytes or _MAX_OUTPUT_BYTES)
@@ -7696,7 +7696,7 @@ class MicroVMExecutionBackend:
         self._token, self._profile_template = _bind_and_check_profile(
             token, profile, TrustLevel.HARDENED, self.backend_name)
         # Correlation id for the whole run, stamped into every evidence event via
-        # the wrapper (ADR-0005). Caller-supplied when part of a larger run
+        # the wrapper. Caller-supplied when part of a larger run
         # (a CLI --run-id, an orchestrator, an IDE plugin); generated otherwise.
         self._run_id = run_id or uuid.uuid4().hex
         self._verifier: EvidenceRecorder = _RunStampedRecorder(

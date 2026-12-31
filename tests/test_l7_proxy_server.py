@@ -388,7 +388,7 @@ def test_http_sent_under_a_tls_contract_is_refused():
     assert d.action is Action.BLOCK and "http stream under a tls contract" in d.reason
 
 
-# --- an opening split over several writes is read whole (Traycer P1) ---------
+# --- an opening split over several writes is read whole ---------
 
 
 async def _split(parts, *, policy_for, delay=0.05):

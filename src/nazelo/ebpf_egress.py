@@ -169,7 +169,7 @@ def _refuse_host_netns(
     the host's own loopback.
 
     There is no way to enforce correctly from inside the host's namespace, so
-    the only honest answer is to refuse (G1: an unenforceable policy is a
+    the only honest answer is to refuse (an unenforceable policy is a
     refusal, never a warning). Callers that need egress must give the workload
     its own network namespace — which is what naZelo Critical's backends
     already do by joining their anchor container's netns.
@@ -650,7 +650,7 @@ class EbpfEgressController:
             "#include <bpf/bpf_endian.h>\n"
         )
 
-        # Per-destination drop counter (ADR-0005 / enforcer-observed block
+        # Per-destination drop counter (enforcer-observed block
         # evidence). A HASH map, unlike the L7 ringbufs, CAN be read at teardown
         # by `bpftool map dump` — so the enforcer's own count of dropped packets
         # is collectable without a libbpf ring_buffer poller. Keyed by the IPv4

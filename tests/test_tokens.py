@@ -433,7 +433,7 @@ class TestExtraBindPathsSigning:
 
 
 class TestAuthorizedReadDeadline:
-    """C4: the guest-command read deadline must be recomputed against the token's
+    """The guest-command read deadline must be recomputed against the token's
     REMAINING lifetime at dispatch (after setup), never a fresh ``now + timeout``.
     A slow setup that burns the grant must shrink the deadline — and, once no
     authorized time remains, refuse dispatch entirely."""

@@ -9,9 +9,6 @@
 # is hosted alongside naZelo's and needs no separate domain. Build with
 # that script, not with `mkdocs build` alone, or the trust nav entries have no
 # files. Edit those pages in the pizeli repository.
-#
-# `docs-internal/` in the sibling stays behind: it sits outside its own
-# `docs_dir` for the same reason it sits outside this one.
 site_name: naZelo
 site_description: A sandbox that runs code you do not fully trust, a policy that decides what it may reach, and a signed chain that proves what happened.
 site_url: https://docs.nazelo.dev/

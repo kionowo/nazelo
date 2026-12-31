@@ -4,7 +4,7 @@ The poller updates a sandbox's state file periodically; _remove_state deletes it
 at teardown. Without serialization + an update-only write, a poll that read just
 before teardown would os.replace the file back into existence — a phantom
 "running" sandbox with a dead pid, which a consumer (the HUD) then shows and
-never re-checks. C8 / G3.
+never re-checks.
 """
 
 from __future__ import annotations

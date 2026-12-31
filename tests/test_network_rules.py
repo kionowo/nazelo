@@ -175,7 +175,7 @@ class TestResolveRules:
 
     @patch("nazelo.network_rules.socket.getaddrinfo")
     def test_ports_do_not_bleed_across_destinations(self, mock_dns):
-        # Comment 3 core case: a domain allowed on :443, a CIDR (any port),
+        # The core case: a domain allowed on :443, a CIDR (any port),
         # and a bare port. 443 must belong ONLY to the domain's IP; 5432 must
         # be a separate any-destination clause; the CIDR must not inherit 443.
         mock_dns.return_value = [
@@ -395,7 +395,7 @@ class TestSandboxProfileIntegration:
 
 
 # ---------------------------------------------------------------------------
-# transport / port validation (Traycer C3)
+# transport / port validation
 # ---------------------------------------------------------------------------
 
 

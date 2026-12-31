@@ -1,4 +1,4 @@
-"""Poller: don't rewrite unchanged state; don't delete a held lock (Traycer C13)."""
+"""Poller: don't rewrite unchanged state; don't delete a held lock."""
 
 from __future__ import annotations
 

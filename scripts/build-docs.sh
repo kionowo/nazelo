@@ -14,10 +14,10 @@ here="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$here"
 
 # Where the sibling is: the CI layout (actions/checkout refuses a path outside
-# the workspace, so it lands inside this one), a side-by-side checkout, or a
-# nested layout a developer may have.
+# the workspace, so it lands inside this one), or a side-by-side
+# checkout.
 trust=""
-for candidate in "_sibling/pizeli" "../pizeli" "../../_NAZELO/pizeli"; do
+for candidate in "_sibling/pizeli" "../pizeli"; do
   if [ -d "$candidate/docs" ]; then trust="$candidate"; break; fi
 done
 
@@ -32,12 +32,5 @@ echo "trust docs from: $(cd "$trust" && pwd)"
 rm -rf docs/trust
 mkdir -p docs/trust
 cp "$trust"/docs/*.md docs/trust/
-
-# The sibling's docs-internal/ must not travel: it is outside its docs_dir for
-# the same reason it is outside ours.
-if [ -e docs/trust/docs-internal ]; then
-  echo "error: docs-internal reached the copy" >&2
-  exit 1
-fi
 
 exec mkdocs build --strict -d "$here/site" "$@"
